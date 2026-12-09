@@ -18,8 +18,40 @@ interface ThreatSearchState {
   sources: Array<{ title: string; uri: string }>;
 }
 
+const AI_CONSENT_KEY = 'bsafe_ai_consent_session';
+
+function readSessionConsent(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage.getItem(AI_CONSENT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSessionConsent(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(AI_CONSENT_KEY, '1');
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function redactLongNumbers(text: string): { text: string; count: number } {
+  let count = 0;
+  const masked = text.replace(/\d{6,}/g, () => {
+    count += 1;
+    return '[REDACTED]';
+  });
+  return { text: masked, count };
+}
+
 export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
   const aiEnabled = useAiEnabled();
+  const [consented, setConsented] = useState<boolean>(() => readSessionConsent());
+  const [redactNumbers, setRedactNumbers] = useState<boolean>(true);
+  const [redactedCountNotice, setRedactedCountNotice] = useState<number>(0);
   const [explainLoading, setExplainLoading] = useState(false);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [explainUnavailable, setExplainUnavailable] = useState(false);
@@ -32,7 +64,18 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
   const [threatSearch, setThreatSearch] = useState<ThreatSearchState | null>(null);
   const [searchUnavailable, setSearchUnavailable] = useState(false);
 
+  function preparePayloadText(raw: string): string {
+    if (!redactNumbers) {
+      setRedactedCountNotice(0);
+      return raw;
+    }
+    const res = redactLongNumbers(raw);
+    setRedactedCountNotice(res.count);
+    return res.text;
+  }
+
   async function handleExplainSimply() {
+    if (!consented) return;
     setExplainLoading(true);
     setExplainUnavailable(false);
     try {
@@ -41,8 +84,10 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           inputType: analysis.inputType,
-          content: analysis.content,
-          senderAddress: analysis.senderAddress,
+          content: preparePayloadText(analysis.content),
+          senderAddress: analysis.senderAddress
+            ? preparePayloadText(analysis.senderAddress)
+            : undefined,
           triggeredRules: analysis.triggered.map((r) => ({
             name: r.name,
             explain: r.explain,
@@ -63,6 +108,7 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
   }
 
   async function handleSecondOpinion() {
+    if (!consented) return;
     setOpinionLoading(true);
     setOpinionUnavailable(false);
     try {
@@ -71,8 +117,10 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           inputType: analysis.inputType,
-          content: analysis.content,
-          senderAddress: analysis.senderAddress,
+          content: preparePayloadText(analysis.content),
+          senderAddress: analysis.senderAddress
+            ? preparePayloadText(analysis.senderAddress)
+            : undefined,
           triggeredRuleNames: analysis.triggered.map((r) => r.name),
         }),
       });
@@ -94,6 +142,7 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
   }
 
   async function handleThreatSearch() {
+    if (!consented) return;
     setSearchLoading(true);
     setSearchUnavailable(false);
     try {
@@ -102,7 +151,7 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           inputType: analysis.inputType,
-          content: analysis.content,
+          content: preparePayloadText(analysis.content),
         }),
       });
       const data = await res.json();
@@ -145,7 +194,41 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      {!consented ? (
+        <div className="rounded-md border border-amber-200 bg-amber-50/70 p-4 space-y-3 text-xs text-slate-800">
+          <p className="leading-relaxed">
+            <strong>Privacy notice:</strong> Using Automated (AI) helpers sends the submitted text to Google&apos;s Gemini API. Do not include passwords, OTPs, bank account numbers, or personal data.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                writeSessionConsent();
+                setConsented(true);
+              }}
+              className="rounded-md bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 transition-colors"
+            >
+              I understand — enable AI helpers for this session
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={redactNumbers}
+              onChange={(e) => setRedactNumbers(e.target.checked)}
+              className="accent-blue-700"
+            />
+            <span>Redact numbers (masks 6+ digit runs before sending to Gemini)</span>
+          </label>
+          {redactedCountNotice > 0 && (
+            <p className="text-xs text-blue-800" aria-live="polite">
+              Redacted {redactedCountNotice} long number{redactedCountNotice === 1 ? '' : 's'} (6+ digits) before sending to AI.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
         <button
           type="button"
           onClick={handleExplainSimply}
@@ -187,7 +270,9 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
           )}
           <span>Check live advisories</span>
         </button>
-      </div>
+          </div>
+        </div>
+      )}
 
       {explainUnavailable && (
         <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
