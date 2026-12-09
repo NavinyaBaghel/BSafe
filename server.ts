@@ -15,6 +15,9 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const MAX_INPUT_LENGTH = 4000;
 const AI_TIMEOUT_MS = 22000;
+const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+const GEMINI_EMBEDDING_MODEL =
+  process.env.GEMINI_EMBEDDING_MODEL?.trim() || 'gemini-embedding-001';
 
 // Basic per-IP sliding window rate limiter (25 AI requests per 60s)
 const rateLimitMap = new Map<string, number[]>();
@@ -181,7 +184,7 @@ Write a short plain-language explanation (2-3 sentences) and 3 concrete next ste
     try {
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: GEMINI_MODEL,
           contents: prompt,
           config: {
             systemInstruction: BSAFE_AI_SYSTEM_INSTRUCTION,
@@ -240,7 +243,7 @@ List 2 to 4 subtle or contextual warning signs that static keyword rules may hav
     try {
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: GEMINI_MODEL,
           contents: prompt,
           config: {
             systemInstruction: BSAFE_AI_SYSTEM_INSTRUCTION,
@@ -316,7 +319,7 @@ Summarize in 3 short sentences whether similar scam campaigns or official adviso
     try {
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: GEMINI_MODEL,
           contents: prompt,
           config: {
             systemInstruction: BSAFE_AI_SYSTEM_INSTRUCTION,
@@ -394,7 +397,7 @@ Never use the words "safe" or "guaranteed".`;
     try {
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: GEMINI_MODEL,
           contents: prompt,
           config: {
             systemInstruction: BSAFE_AI_SYSTEM_INSTRUCTION,
@@ -499,7 +502,7 @@ Never use the words "safe" or "guaranteed".`;
       const contents = [query.slice(0, 1000), ...limitedCandidates.map((c) => c.text)];
       const embedResult = await withTimeout(
         ai.models.embedContent({
-          model: 'gemini-embedding-2',
+          model: GEMINI_EMBEDDING_MODEL,
           contents,
         }),
         AI_TIMEOUT_MS
