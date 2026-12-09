@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   getCurrentSession,
   loginWithCredentials,
@@ -24,18 +24,17 @@ import { QuizzesPage } from './pages/QuizzesPage';
 import { ProgressPage } from './pages/ProgressPage';
 
 export default function App() {
-  const [user, setUser] = useState<SessionUser | null>(() => {
-    const existing = getCurrentSession();
-    if (existing) return existing;
-    // Support ?autostart=1 for automated test shortcuts
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') {
-        return loginWithCredentials('user@demo.com', 'user123').user ?? null;
-      }
+  const [user, setUser] = useState<SessionUser | null>(() => getCurrentSession());
+
+  useEffect(() => {
+    if (user || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1') {
+      void loginWithCredentials('user@demo.com', 'user123').then((res) => {
+        if (res.user) setUser(res.user);
+      });
     }
-    return null;
-  });
+  }, [user]);
 
   const [section, setSection] = useState<NavSection>('home');
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);

@@ -16,35 +16,48 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
+    setSubmitting(true);
 
-    if (mode === 'login') {
-      const res = loginWithCredentials(email, password);
-      if (res.error || !res.user) {
-        setError(res.error ?? 'Unable to sign in.');
-        return;
+    try {
+      if (mode === 'login') {
+        const res = await loginWithCredentials(email, password);
+        if (res.error || !res.user) {
+          setError(res.error ?? 'Unable to sign in.');
+          return;
+        }
+        onAuthenticated(res.user);
+      } else {
+        const res = await registerUserAccount({ name, email, password });
+        if (res.error || !res.user) {
+          setError(res.error ?? 'Unable to register.');
+          return;
+        }
+        onAuthenticated(res.user);
       }
-      onAuthenticated(res.user);
-    } else {
-      const res = registerUserAccount({ name, email, password });
-      if (res.error || !res.user) {
-        setError(res.error ?? 'Unable to register.');
-        return;
-      }
-      onAuthenticated(res.user);
+    } finally {
+      setSubmitting(false);
     }
   }
 
-  function handleQuickDemoLogin(demoEmail: string, demoPassword: string) {
+  async function handleQuickDemoLogin(demoEmail: string, demoPassword: string) {
+    if (submitting) return;
     setError(null);
-    const res = loginWithCredentials(demoEmail, demoPassword);
-    if (res.user) {
-      onAuthenticated(res.user);
-    } else {
-      setError(res.error ?? 'Demo login failed.');
+    setSubmitting(true);
+    try {
+      const res = await loginWithCredentials(demoEmail, demoPassword);
+      if (res.user) {
+        onAuthenticated(res.user);
+      } else {
+        setError(res.error ?? 'Demo login failed.');
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -235,9 +248,16 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
 
                 <button
                   type="submit"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"
+                  disabled={submitting}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 transition-colors"
                 >
-                  <span>{mode === 'login' ? 'Sign In' : 'Create User Account'}</span>
+                  <span>
+                    {submitting
+                      ? 'Signing in...'
+                      : mode === 'login'
+                        ? 'Sign In'
+                        : 'Create User Account'}
+                  </span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </form>

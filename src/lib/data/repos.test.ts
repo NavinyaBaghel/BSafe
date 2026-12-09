@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearMemoryStorageForTests } from './storage';
+import { clearMemoryStorageForTests, readStorage, writeStorage } from './storage';
 import { loginWithCredentials, registerUserAccount } from './authRepo';
 import {
   calculateThreatIndicator,
@@ -18,14 +18,14 @@ import {
 } from './learningRepo';
 import { LEARNING_MODULES } from '../../content/modules';
 
-test('demo login works for user and reviewer and enforces role isolation on reports', () => {
+test('demo login works for user and reviewer and enforces role isolation on reports', async () => {
   clearMemoryStorageForTests();
 
-  const userLogin = loginWithCredentials('user@demo.com', 'user123');
+  const userLogin = await loginWithCredentials('user@demo.com', 'user123');
   assert.ok(userLogin.user);
   assert.equal(userLogin.user.role, 'user');
 
-  const reviewerLogin = loginWithCredentials('reviewer@demo.com', 'review123');
+  const reviewerLogin = await loginWithCredentials('reviewer@demo.com', 'review123');
   assert.ok(reviewerLogin.user);
   assert.equal(reviewerLogin.user.role, 'reviewer');
 
@@ -68,10 +68,10 @@ test('demo login works for user and reviewer and enforces role isolation on repo
   assert.equal(matched?.notes[0].reviewerName, 'Priya Nair');
 });
 
-test('registering a new user tracks quizzes, modules, simulations, and badges independently', () => {
+test('registering a new user tracks quizzes, modules, simulations, and badges independently', async () => {
   clearMemoryStorageForTests();
 
-  const reg = registerUserAccount({
+  const reg = await registerUserAccount({
     name: 'Diya Patel',
     email: 'diya@test.in',
     password: 'password123',
@@ -104,11 +104,11 @@ test('registering a new user tracks quizzes, modules, simulations, and badges in
   assert.ok(badges.includes('scam-spotter'));
 });
 
-test('classifying a report never changes frozen automated snapshot and enforces reviewer role + reason', () => {
+test('classifying a report never changes frozen automated snapshot and enforces reviewer role + reason', async () => {
   clearMemoryStorageForTests();
 
-  const userLogin = loginWithCredentials('user@demo.com', 'user123').user!;
-  const reviewerLogin = loginWithCredentials('reviewer@demo.com', 'review123').user!;
+  const userLogin = (await loginWithCredentials('user@demo.com', 'user123')).user!;
+  const reviewerLogin = (await loginWithCredentials('reviewer@demo.com', 'review123')).user!;
 
   const created = createFraudReport(userLogin, {
     category: 'Phishing',
@@ -148,11 +148,11 @@ test('classifying a report never changes frozen automated snapshot and enforces 
   assert.equal(JSON.stringify(classified.report.automated), originalAutomated);
 });
 
-test('panel placement: Legitimate -> JARVIS; Inconclusive/no-review -> ULTRON; automated Low alone never lands in JARVIS', () => {
+test('panel placement: Legitimate -> JARVIS; Inconclusive/no-review -> ULTRON; automated Low alone never lands in JARVIS', async () => {
   clearMemoryStorageForTests();
 
-  const userLogin = loginWithCredentials('user@demo.com', 'user123').user!;
-  const reviewerLogin = loginWithCredentials('reviewer@demo.com', 'review123').user!;
+  const userLogin = (await loginWithCredentials('user@demo.com', 'user123')).user!;
+  const reviewerLogin = (await loginWithCredentials('reviewer@demo.com', 'review123')).user!;
 
   // Report with clean official URL -> automated Low, no manualReview yet -> ULTRON
   const lowReportRes = createFraudReport(userLogin, {
@@ -181,10 +181,10 @@ test('panel placement: Legitimate -> JARVIS; Inconclusive/no-review -> ULTRON; a
   assert.equal(getDefencePanelPlacement(legitRes.report!), 'jarvis');
 });
 
-test('threat indicator formula returns Calm, Elevated, and Critical levels accurately', () => {
+test('threat indicator formula returns Calm, Elevated, and Critical levels accurately', async () => {
   clearMemoryStorageForTests();
-  const userLogin = loginWithCredentials('user@demo.com', 'user123').user!;
-  const reviewerLogin = loginWithCredentials('reviewer@demo.com', 'review123').user!;
+  const userLogin = (await loginWithCredentials('user@demo.com', 'user123')).user!;
+  const reviewerLogin = (await loginWithCredentials('reviewer@demo.com', 'review123')).user!;
 
   const r1 = createFraudReport(userLogin, {
     category: 'Other',
@@ -228,4 +228,39 @@ test('threat indicator formula returns Calm, Elevated, and Critical levels accur
   const critical = calculateThreatIndicator([r1, r2Susp, r3Susp]);
   assert.equal(critical.totalPoints, 9);
   assert.equal(critical.level, 'Critical');
+});
+
+test('auth stores PBKDF2 hashes with salt, discards v1 key, and rejects wrong passwords', async () => {
+  clearMemoryStorageForTests();
+  writeStorage('bsafe_accounts_v1', [{ email: 'old@example.com', password: 'plain' }]);
+
+  const badLogin = await loginWithCredentials('user@demo.com', 'wrongpass');
+  assert.equal(badLogin.user, undefined);
+  assert.ok(badLogin.error);
+
+  const okLogin = await loginWithCredentials('user@demo.com', 'user123');
+  assert.ok(okLogin.user);
+
+  const reg = await registerUserAccount({
+    name: 'Test User',
+    email: 'hashed@test.in',
+    password: 'MySecretPassword99',
+  });
+  assert.ok(reg.user);
+
+  // Legacy v1 key must be deleted
+  assert.equal(readStorage('bsafe_accounts_v1', null), null);
+
+  const stored = readStorage<Array<Record<string, unknown>>>('bsafe_accounts_v2', []);
+  assert.equal(stored.length, 3);
+  const serialized = JSON.stringify(stored);
+  assert.equal(serialized.includes('user123'), false);
+  assert.equal(serialized.includes('review123'), false);
+  assert.equal(serialized.includes('MySecretPassword99'), false);
+  for (const acc of stored) {
+    assert.equal(typeof acc.passwordHash, 'string');
+    assert.equal(typeof acc.salt, 'string');
+    assert.ok(Number(acc.iterations) >= 100_000);
+    assert.equal(acc.password, undefined);
+  }
 });
