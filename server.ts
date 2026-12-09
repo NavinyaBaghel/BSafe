@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
@@ -22,10 +22,7 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 25;
 
 function checkRateLimit(req: Request): boolean {
-  const key =
-    (typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : req.ip) || 'local';
+  const key = req.ip || 'local';
   const now = Date.now();
   const timestamps = (rateLimitMap.get(key) ?? []).filter(
     (ts) => now - ts < RATE_LIMIT_WINDOW_MS
@@ -37,6 +34,27 @@ function checkRateLimit(req: Request): boolean {
   timestamps.push(now);
   rateLimitMap.set(key, timestamps);
   return true;
+}
+
+// Periodically prune expired rate-limit entries so the map cannot grow unbounded
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, timestamps] of rateLimitMap.entries()) {
+    const active = timestamps.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+    if (active.length === 0) {
+      rateLimitMap.delete(key);
+    } else {
+      rateLimitMap.set(key, active);
+    }
+  }
+}, RATE_LIMIT_WINDOW_MS).unref();
+
+function parseTrustProxy(raw: string | undefined): boolean | number {
+  const trimmed = raw?.trim().toLowerCase();
+  if (!trimmed || trimmed === 'false' || trimmed === '0') return false;
+  if (trimmed === 'true') return true;
+  const num = Number(trimmed);
+  return Number.isInteger(num) && num > 0 ? num : false;
 }
 
 function createGeminiClient(): GoogleGenAI | null {
@@ -78,7 +96,40 @@ function isSafeHttpUrl(raw: string): boolean {
 }
 
 async function startServer() {
+  const isProduction =
+    process.env.NODE_ENV === 'production' || process.argv.includes('--production');
+  if (isProduction) {
+    process.env.NODE_ENV = 'production';
+  }
+
   const app = express();
+  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    const scriptSrc = isProduction
+      ? "script-src 'self'"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+    const connectSrc = isProduction
+      ? "connect-src 'self'"
+      : "connect-src 'self' ws: wss:";
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        scriptSrc,
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob:",
+        connectSrc,
+        "frame-ancestors 'none'",
+      ].join('; ')
+    );
+    next();
+  });
+
   app.use(express.json({ limit: '256kb' }));
 
   // Health endpoint
@@ -479,12 +530,6 @@ Never use the words "safe" or "guaranteed".`;
   });
 
   // Mount Vite in dev or serve static dist in production
-  const isProduction =
-    process.env.NODE_ENV === 'production' || process.argv.includes('--production');
-  if (isProduction) {
-    process.env.NODE_ENV = 'production';
-  }
-
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -499,6 +544,19 @@ Never use the words "safe" or "guaranteed".`;
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
+
+  // Generic JSON error handler that never leaks stack traces
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status =
+      typeof err === 'object' &&
+      err !== null &&
+      'status' in err &&
+      typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    const message = status < 500 ? 'Invalid request payload.' : 'Internal server error.';
+    res.status(status).json({ error: message });
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`BSafe server running on http://0.0.0.0:${PORT}`);
