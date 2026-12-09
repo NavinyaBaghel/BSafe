@@ -46,6 +46,7 @@ export function RiskGauge({ score, level, triggeredCount }: RiskGaugeProps) {
   return (
     <div
       className={`rounded-lg border p-5 ${palette.surface}`}
+      aria-live="polite"
       aria-label={`Risk assessment: ${clamped} out of 100, ${palette.label}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-6">

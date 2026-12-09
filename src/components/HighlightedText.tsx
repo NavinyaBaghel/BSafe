@@ -101,6 +101,7 @@ export function HighlightedText({
           <mark
             key={seg.key}
             title={seg.highlight.reasons.join(' | ')}
+            aria-label={`${seg.content} — flagged by: ${seg.highlight.reasons.join(', ')}`}
             className={
               seg.highlight.maxWeight >= 25
                 ? 'rounded-xs bg-red-100 text-red-950 underline decoration-red-500 decoration-2 underline-offset-2 px-0.5'
