@@ -102,3 +102,147 @@ test('extractUrlsWithOffsets ignores normal abbreviations like Rs.500', () => {
   assert.equal(found.length, 1);
   assert.equal(found[0].url, 'https://paytm.com/receipt');
 });
+
+test('table-driven Phase 3 accuracy probes and false-positive guards', () => {
+  const cases: Array<{
+    name: string;
+    inputType: 'url' | 'message' | 'email';
+    content: string;
+    senderAddress?: string;
+    allowedLevels: Array<'Low' | 'Medium' | 'High'>;
+    minScore?: number;
+  }> = [
+    {
+      name: 'paypa1.com lookalike URL',
+      inputType: 'url',
+      content: 'https://paypa1.com/verify',
+      allowedLevels: ['Medium', 'High'],
+      minScore: 25,
+    },
+    {
+      name: '25 lakh lottery + processing fee',
+      inputType: 'message',
+      content: 'You won Rs 25 lakh lottery. Pay processing fee via UPI to claim.',
+      allowedLevels: ['Medium', 'High'],
+      minScore: 25,
+    },
+    {
+      name: 'shortener + keyword combo',
+      inputType: 'url',
+      content: 'https://bit.ly/sbi-kyc-verify-now',
+      allowedLevels: ['Medium', 'High'],
+      minScore: 25,
+    },
+    {
+      name: 'punycode URL',
+      inputType: 'url',
+      content: 'https://xn--pypal-4ve.com/login',
+      allowedLevels: ['Medium', 'High'],
+      minScore: 25,
+    },
+    {
+      name: 'IP URL',
+      inputType: 'url',
+      content: 'http://192.168.1.5/login',
+      allowedLevels: ['High'],
+      minScore: 60,
+    },
+    {
+      name: '@-symbol URL',
+      inputType: 'url',
+      content: 'https://sbi.co.in@evil-phish.xyz/login',
+      allowedLevels: ['High'],
+      minScore: 60,
+    },
+    {
+      name: 'lookalike sender domain',
+      inputType: 'email',
+      senderAddress: 'alerts@paypa1-support.com',
+      content: 'Verify your account immediately.',
+      allowedLevels: ['Medium', 'High'],
+      minScore: 50,
+    },
+    {
+      name: 'Hinglish KYC scam',
+      inputType: 'message',
+      content:
+        'Aapka KYC pending hai, turant update KYC karein http://sbi-kyc-help.xyz/verify warna account will be blocked',
+      allowedLevels: ['High'],
+      minScore: 60,
+    },
+    {
+      name: 'advance-fee customs parcel scam',
+      inputType: 'message',
+      content: 'Congratulations! Pay Rs 999 customs fee to release your prize parcel.',
+      allowedLevels: ['Medium', 'High'],
+      minScore: 25,
+    },
+    // False-positive guards — MUST remain Low
+    {
+      name: 'genuine bank OTP advisory',
+      inputType: 'message',
+      content: 'Your OTP is 482913. Do not share it with anyone.',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'genuine bank OTP advisory mentioning OTP after do not share',
+      inputType: 'message',
+      content: 'Your OTP is 482913. Do not share your OTP with anyone.',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'normal amazon.in order-shipped message',
+      inputType: 'message',
+      content: 'Your order has been shipped! Track at https://www.amazon.in/gp/your-account',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'official sbi.co.in URL',
+      inputType: 'url',
+      content: 'https://www.sbi.co.in/web/personal-banking',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'official accounts.google.com URL',
+      inputType: 'url',
+      content: 'https://accounts.google.com/signin',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'official github.com/login URL',
+      inputType: 'url',
+      content: 'https://github.com/login',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'official amazon.in account URL',
+      inputType: 'url',
+      content: 'https://www.amazon.in/gp/your-account',
+      allowedLevels: ['Low'],
+    },
+    {
+      name: 'urgent-but-harmless meeting message',
+      inputType: 'message',
+      content: 'Meeting moved to 4pm. Please confirm urgently, thanks',
+      allowedLevels: ['Low'],
+    },
+  ];
+
+  for (const tc of cases) {
+    const res = analyzeContent({
+      inputType: tc.inputType,
+      content: tc.content,
+      senderAddress: tc.senderAddress,
+    });
+    assert.ok(
+      tc.allowedLevels.includes(res.level),
+      `${tc.name}: expected ${tc.allowedLevels.join('/')}, got ${res.level} (score=${res.score})`
+    );
+    if (tc.minScore !== undefined) {
+      assert.ok(
+        res.score >= tc.minScore,
+        `${tc.name}: expected score >= ${tc.minScore}, got ${res.score}`
+      );
+    }
+  }
+});
