@@ -1,6 +1,8 @@
 # BSafe — Cybersecurity & Digital Trust Platform
 
-BSafe is a connected React + TypeScript + Express web application for detecting phishing links, scam SMS, and fraudulent emails using transparent, deterministic JavaScript rules, reporting cyber fraud with human-in-the-loop triage (**Digital Defence Protocol**), and building safer digital habits through interactive modules, scam simulations, and quizzes.
+BSafe is a connected React + TypeScript + Express web application for detecting phishing links, scam SMS, and fraudulent emails using transparent, deterministic JavaScript rules, reporting cyber fraud with human-in-the-loop triage, and building safer digital habits through interactive modules, scam simulations, and quizzes.
+
+> **100% Rule-Based Core (Works Offline):** The core product (Suspicious Content Checker, fraud reporting, review triage, learning modules, simulations, and quizzes) is pure deterministic JavaScript and runs completely offline with no API key. Optional **Automated (AI)** helpers are clearly separated and disabled automatically when `GEMINI_API_KEY` is not configured.
 
 ---
 
@@ -173,11 +175,11 @@ When `GEMINI_API_KEY` is configured in `.env`, the Express server exposes rate-l
 | Method & Path | Purpose | Model |
 | --- | --- | --- |
 | `GET /api/health` | Server health check | — |
-| `POST /api/ai/explain` | Plain-language explanation & next steps | `gemini-4-hydrogen` |
-| `POST /api/ai/second-opinion` | Structured contextual signals & verification tip | `gemini-4-hydrogen` (`ThinkingLevel.HIGH`) |
-| `POST /api/ai/threat-search` | Google Search-grounded Indian scam advisories | `gemini-4-hydrogen` (`googleSearch`) |
-| `POST /api/ai/quiz` | Generate an extra module practice question | `gemini-4-hydrogen` |
-| `POST /api/ai/semantic-match` | Cosine-similarity matching against guides & reports | `gemini-embedding-2` |
+| `POST /api/ai/explain` | Plain-language explanation & next steps | `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) |
+| `POST /api/ai/second-opinion` | Structured contextual signals & verification tip | `GEMINI_MODEL` (`ThinkingLevel.HIGH`) |
+| `POST /api/ai/threat-search` | Google Search-grounded Indian scam advisories | `GEMINI_MODEL` (`googleSearch`) |
+| `POST /api/ai/quiz` | Generate an extra module practice question | `GEMINI_MODEL` |
+| `POST /api/ai/semantic-match` | Cosine-similarity matching against guides & reports | `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`) |
 
 ---
 
