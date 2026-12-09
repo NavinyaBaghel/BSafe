@@ -123,7 +123,7 @@ export default function App() {
     'report-new': 'Report Cyber Fraud',
     reports: user.role === 'reviewer' ? 'Reports Dashboard' : 'My Reports',
     'report-detail': selectedReportId ? `Report ${selectedReportId}` : 'Report Details',
-    defence: 'Digital Defence Protocol',
+    defence: 'Review Triage Board',
     learn: 'Learn & Spot the Scam',
     quizzes: 'Cybersecurity Quizzes',
     progress: 'Learning Progress',

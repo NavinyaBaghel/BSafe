@@ -58,7 +58,7 @@ export function AppShell({
       label: user.role === 'reviewer' ? 'Reports Dashboard' : 'My Reports',
       Icon: ClipboardList,
     },
-    { id: 'defence', label: 'Defence', Icon: ShieldAlert },
+    { id: 'defence', label: 'Triage Board', Icon: ShieldAlert },
     { id: 'learn', label: 'Learn', Icon: BookOpen },
     { id: 'quizzes', label: 'Quizzes', Icon: HelpCircle },
     { id: 'progress', label: 'Progress', Icon: Award },

@@ -133,7 +133,7 @@ export function ReportDetailPage({
     onToast(
       'success',
       res.report.manualReview?.verdict === 'Legitimate'
-        ? `Classified as Legitimate — moved to J.A.R.V.I.S. and status set to ${res.report.status}.`
+        ? `Classified as Legitimate — moved to Reviewed & Cleared and status set to ${res.report.status}.`
         : `Classified as ${res.report.manualReview?.verdict} — status set to ${res.report.status}.`
     );
   }
@@ -389,7 +389,7 @@ export function ReportDetailPage({
                   </div>
                 ) : (
                   <p className="text-sm text-slate-600">
-                    Awaiting human reviewer classification. Until classified as Legitimate, this item remains in U.L.T.R.O.N.
+                    Awaiting human reviewer classification. Until classified as Legitimate, this item remains in Suspicious &amp; Unresolved.
                   </p>
                 )}
 

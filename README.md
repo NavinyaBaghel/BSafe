@@ -18,7 +18,7 @@ flowchart LR
     AppShell --> Checker["CheckerPage"]
     AppShell --> ReportForm["ReportFormPage"]
     AppShell --> Reports["ReportsPage & ReportDetailPage"]
-    AppShell --> Defence["DefencePage (J.A.R.V.I.S. & U.L.T.R.O.N.)"]
+    AppShell --> Defence["DefencePage (Review Triage Board)"]
     AppShell --> Learn["LearnPage, QuizzesPage & ProgressPage"]
 
     Checker --> RuleEngine["Deterministic Rule Engine (src/lib/rules/*)"]
@@ -110,7 +110,7 @@ BSafe/
         ├── AuthPage.tsx            # Sign-in, registration & one-click demo accounts
         ├── CheckerPage.tsx         # Suspicious URL/message/email analyzer & history
         ├── DashboardPage.tsx       # Role-aware Home (Citizen vs. Reviewer operations)
-        ├── DefencePage.tsx         # Digital Defence Protocol (J.A.R.V.I.S. & U.L.T.R.O.N.)
+        ├── DefencePage.tsx         # Review Triage Board (Reviewed & Cleared vs Suspicious & Unresolved)
         ├── LearnPage.tsx           # Learning modules, AI practice question & Spot-the-Scam
         ├── ProgressPage.tsx        # Completion stats, quiz history & earned badges
         ├── QuizzesPage.tsx         # Timed/scored module quizzes
@@ -135,15 +135,15 @@ Located in `src/lib/rules/`:
   - `sender-lookalike-domain` (`+30`), `sender-free-email-impersonation` (`+28`).
 - **Connected Actions**: From any check result, users can **Report this as fraud**, click **I think this result is wrong: request review**, or jump directly to the matched learning module.
 
-### 2. Digital Defence Protocol (J.A.R.V.I.S. & U.L.T.R.O.N.)
+### 2. Review Triage Board (Reviewed & Cleared vs. Suspicious & Unresolved)
 Located in `src/pages/DefencePage.tsx` and `src/lib/data/reportsRepo.ts`:
-- **Strict Separation**: Placement is decided solely by `manualReview` — an automated `Low` score alone never clears an item into J.A.R.V.I.S.
-  - **J.A.R.V.I.S. — Reviewed & Cleared**: Only items classified as `Legitimate` by a human reviewer.
-  - **U.L.T.R.O.N. — Suspicious & Unresolved**: Items awaiting review, classified `Inconclusive`, or classified `Suspicious` (non-resolved). Items marked `Suspicious` + `Resolved` move into a collapsed **Neutralised threats** strip.
+- **Strict Separation**: Placement is decided solely by `manualReview` — an automated `Low` score alone never clears an item into **Reviewed & Cleared**.
+  - **Reviewed & Cleared**: Only items classified as `Legitimate` by a human reviewer.
+  - **Suspicious & Unresolved**: Items awaiting review, classified `Inconclusive`, or classified `Suspicious` (non-resolved). Items marked `Suspicious` + `Resolved` move into a collapsed **Neutralised threats** strip.
   - **Rejected reports** are excluded from both panels with a visible count.
 - **Overall Threat Indicator**:
-  - Active U.L.T.R.O.N. items contribute points based on frozen automated level (`High = 3`, `Medium = 2`, `Low = 1`) plus `+1` if manually confirmed `Suspicious`.
-  - `Inconclusive`, J.A.R.V.I.S. cleared, and neutralised items add `0`.
+  - Active **Suspicious & Unresolved** items contribute points based on frozen automated level (`High = 3`, `Medium = 2`, `Low = 1`) plus `+1` if manually confirmed `Suspicious`.
+  - `Inconclusive`, **Reviewed & Cleared**, and neutralised items add `0`.
   - Thresholds: **Calm** (`0–3`), **Elevated** (`4–8`), **Critical** (`9+`).
 - **Role Enforcement**: Data-layer checks in `reportsRepo.ts` prevent non-reviewers from classifying reports or changing statuses, and require a minimum 10-character reason for both review requests and reviewer classifications.
 

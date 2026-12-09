@@ -140,8 +140,8 @@ export function DefencePage({
     onToast(
       'success',
       res.report.manualReview?.verdict === 'Legitimate'
-        ? `${res.report.id} cleared as Legitimate — moved to J.A.R.V.I.S.`
-        : `${res.report.id} classified as ${res.report.manualReview?.verdict} — remains in U.L.T.R.O.N.`
+        ? `${res.report.id} cleared as Legitimate — moved to Reviewed & Cleared.`
+        : `${res.report.id} classified as ${res.report.manualReview?.verdict} — remains in Suspicious & Unresolved.`
     );
   }
 
@@ -387,10 +387,10 @@ export function DefencePage({
             Human-in-the-Loop Triage
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold text-slate-900">
-            Digital Defence Protocol
+            Review Triage Board
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Separating frozen automated rule results from human verification across J.A.R.V.I.S. and U.L.T.R.O.N.
+            Separating frozen automated rule results from human verification across Reviewed &amp; Cleared and Suspicious &amp; Unresolved.
           </p>
         </div>
 
@@ -458,10 +458,10 @@ export function DefencePage({
         {formulaOpen && (
           <div className="rounded-md border border-slate-200 bg-white p-4 text-xs text-slate-700 space-y-2">
             <p className="font-medium text-slate-900">
-              Formula: Active U.L.T.R.O.N. items contribute points by automated level (High = 3, Medium = 2, Low = 1), plus +1 if manually confirmed Suspicious. Inconclusive, J.A.R.V.I.S. cleared, and neutralised items add 0. Thresholds: Calm (0–3), Elevated (4–8), Critical (9+).
+              Formula: Active Suspicious &amp; Unresolved items contribute points by automated level (High = 3, Medium = 2, Low = 1), plus +1 if manually confirmed Suspicious. Inconclusive, Reviewed &amp; Cleared, and neutralised items add 0. Thresholds: Calm (0–3), Elevated (4–8), Critical (9+).
             </p>
             {threat.breakdown.length === 0 ? (
-              <p className="text-slate-500">No active U.L.T.R.O.N. items contributing points.</p>
+              <p className="text-slate-500">No active Suspicious &amp; Unresolved items contributing points.</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {threat.breakdown.map((item) => (
@@ -526,7 +526,7 @@ export function DefencePage({
       {/* One-line placement rule explanation + Rejected count */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-950">
         <span>
-          Only a human <span className="font-semibold">Legitimate</span> verdict places an item in J.A.R.V.I.S. — an automated Low result alone never clears an item.
+          Only a human <span className="font-semibold">Legitimate</span> verdict places an item in Reviewed &amp; Cleared — an automated Low result alone never clears an item.
         </span>
         <span className="font-mono text-slate-700">
           Rejected reports excluded: {rejectedCount}
@@ -536,17 +536,25 @@ export function DefencePage({
       {/* Two Panels: J.A.R.V.I.S. and U.L.T.R.O.N. */}
       <LayoutGroup>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {/* J.A.R.V.I.S. */}
+          {/* Reviewed & Cleared */}
           <section
-            aria-label="J.A.R.V.I.S. Reviewed and Cleared"
+            aria-label="Reviewed and Cleared"
             className="rounded-lg border-2 border-cyan-300 bg-cyan-50/40 p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-cyan-200 pb-3">
-              <div className="flex items-center gap-2 text-cyan-950">
+              <div
+                className="flex items-center gap-2 text-cyan-950"
+                title="Items verified and classified as Legitimate by a human reviewer."
+              >
                 <ShieldCheck className="w-5 h-5 text-cyan-700 shrink-0" aria-hidden="true" />
-                <h3 className="font-display text-base font-bold">
-                  J.A.R.V.I.S. — Reviewed &amp; Cleared
-                </h3>
+                <div>
+                  <h3 className="font-display text-base font-bold">
+                    Reviewed &amp; Cleared
+                  </h3>
+                  <p className="text-xs text-cyan-900/80">
+                    Human-verified Legitimate items (automated score preserved for audit).
+                  </p>
+                </div>
               </div>
               <span className="rounded-full bg-cyan-100 px-2.5 py-0.5 font-mono text-xs font-bold text-cyan-900">
                 {jarvisItems.length}
@@ -564,17 +572,25 @@ export function DefencePage({
             )}
           </section>
 
-          {/* U.L.T.R.O.N. */}
+          {/* Suspicious & Unresolved */}
           <section
-            aria-label="U.L.T.R.O.N. Suspicious and Unresolved"
+            aria-label="Suspicious and Unresolved"
             className="rounded-lg border-2 border-red-300 bg-red-50/40 p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-red-200 pb-3">
-              <div className="flex items-center gap-2 text-red-950">
+              <div
+                className="flex items-center gap-2 text-red-950"
+                title="Items awaiting human review, marked Inconclusive, or confirmed Suspicious."
+              >
                 <ShieldAlert className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
-                <h3 className="font-display text-base font-bold">
-                  U.L.T.R.O.N. — Suspicious &amp; Unresolved
-                </h3>
+                <div>
+                  <h3 className="font-display text-base font-bold">
+                    Suspicious &amp; Unresolved
+                  </h3>
+                  <p className="text-xs text-red-900/80">
+                    Unreviewed, Inconclusive, or active Suspicious reports requiring attention.
+                  </p>
+                </div>
               </div>
               <span className="rounded-full bg-red-100 px-2.5 py-0.5 font-mono text-xs font-bold text-red-900">
                 {ultronItems.length}
