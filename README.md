@@ -123,9 +123,14 @@ BSafe/
 
 ### 1. Deterministic Suspicious Content Checker
 Located in `src/lib/rules/`:
-- **12 URL rules** (`urlRules.ts`): IP-address hosts, missing HTTPS, `@` symbol obfuscation, Punycode (`xn--`), URL shorteners, brand impersonation, Unicode homoglyphs/lookalikes, suspicious TLDs (`.xyz`, `.top`, `.click`, etc.), excessive subdomains, hyphen stuffing, excessive length, and phishing keywords.
-- **9 Text rules** (`textRules.ts`): urgency/scarcity pressure, sensitive credentials/OTP/PIN requests, UPI collect-request PIN tricks, fake KYC/account block threats, prize/lottery/task-scam bait, arrest/legal threats, remote-access app prompts (AnyDesk/TeamViewer/QuickSupport), generic greetings, and shouting/excessive punctuation.
-- **2 Sender rules** (`textRules.ts`): free-email domain impersonation and lookalike sender domains.
+- **Score Calculation**: Each triggered rule adds its `weight` once per check (`score = Math.min(100, sum)`). Risk levels: **Low** (`0–24`), **Medium** (`25–59`), **High** (`60–100`).
+- **12 URL rules** (`urlRules.ts`):
+  - `url-brand-impersonation` (`+32`), `url-ip-address` (`+30`), `url-punycode` (`+30`), `url-at-symbol` (`+28`), `url-lookalike-chars` (`+28`), `url-shortener` (`+20`), `url-suspicious-tld` (`+20`), `url-excessive-subdomains` (`+16`), `url-hyphen-stuffed` (`+16`), `url-no-https` (`+15`), `url-suspicious-keywords` (`+15`), `url-very-long` (`+12`, >90 chars).
+- **9 Text rules + embedded URL extraction** (`textRules.ts` & `scorer.ts`):
+  - `text-sensitive-credentials` (`+35`), `text-upi-collect-trick` (`+35`), `text-remote-access` (`+34`), `text-threats` (`+28`), `text-urgency` (`+22`), `text-fake-kyc` (`+22`), `text-prize-lottery-job` (`+22`), `text-shouting-grammar` (`+10`), `text-generic-greeting` (`+8`).
+  - `text-contains-link` (`+8`) when URLs are found inside a message/email (ignoring abbreviations like `Rs.500`), plus all 12 URL rules run on each extracted URL.
+- **2 Email Sender rules** (`textRules.ts`):
+  - `sender-lookalike-domain` (`+30`), `sender-free-email-impersonation` (`+28`).
 - **Connected Actions**: From any check result, users can **Report this as fraud**, click **I think this result is wrong: request review**, or jump directly to the matched learning module.
 
 ### 2. Digital Defence Protocol (J.A.R.V.I.S. & U.L.T.R.O.N.)
