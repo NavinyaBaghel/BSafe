@@ -36,6 +36,7 @@ interface CheckerPageProps {
   prefill?: CheckerPrefill | null;
   onClearPrefill: () => void;
   onReportCheck: (savedCheck: SavedCheck) => void;
+  onRequestReview: (savedCheck: SavedCheck) => void;
   onLearnModule: (moduleId: string) => void;
   onToast: (type: 'success' | 'error', message: string) => void;
 }
@@ -86,6 +87,7 @@ export function CheckerPage({
   prefill,
   onClearPrefill,
   onReportCheck,
+  onRequestReview,
   onLearnModule,
   onToast,
 }: CheckerPageProps) {
@@ -459,6 +461,14 @@ export function CheckerPage({
                 <span>Report this as fraud</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => onRequestReview(currentSavedCheck)}
+                className="inline-flex items-center gap-2 rounded-md border border-blue-700 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-900 hover:bg-blue-100 transition-colors whitespace-nowrap"
+              >
+                <span>I think this result is wrong: request review</span>
+              </button>
+
               {matchedModule && (
                 <button
                   type="button"
@@ -495,7 +505,7 @@ export function CheckerPage({
               <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-semibold text-slate-900">
-                    Smart Semantic Matches
+                    Automated (AI) — Smart Semantic Matches
                   </h4>
                   <span className="text-xs text-slate-500">
                     Ranked by embedding similarity

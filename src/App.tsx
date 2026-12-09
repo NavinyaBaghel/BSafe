@@ -18,6 +18,7 @@ import { CheckerPage, CheckerPrefill } from './pages/CheckerPage';
 import { ReportFormPage } from './pages/ReportFormPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
+import { DefencePage } from './pages/DefencePage';
 import { LearnPage } from './pages/LearnPage';
 import { QuizzesPage } from './pages/QuizzesPage';
 import { ProgressPage } from './pages/ProgressPage';
@@ -40,6 +41,7 @@ export default function App() {
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [checkerPrefill, setCheckerPrefill] = useState<CheckerPrefill | null>(null);
   const [reportPrefillCheck, setReportPrefillCheck] = useState<SavedCheck | null>(null);
+  const [reportPrefillMode, setReportPrefillMode] = useState<'fraud' | 'review-request'>('fraud');
   const [learnInitialModuleId, setLearnInitialModuleId] = useState<string | null>(null);
   const [quizInitialModuleId, setQuizInitialModuleId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -91,6 +93,13 @@ export default function App() {
   }
 
   function handleReportFromChecker(savedCheck: SavedCheck) {
+    setReportPrefillMode('fraud');
+    setReportPrefillCheck(savedCheck);
+    setSection('report-new');
+  }
+
+  function handleRequestReviewFromChecker(savedCheck: SavedCheck) {
+    setReportPrefillMode('review-request');
     setReportPrefillCheck(savedCheck);
     setSection('report-new');
   }
@@ -115,6 +124,7 @@ export default function App() {
     'report-new': 'Report Cyber Fraud',
     reports: user.role === 'reviewer' ? 'Reports Dashboard' : 'My Reports',
     'report-detail': selectedReportId ? `Report ${selectedReportId}` : 'Report Details',
+    defence: 'Digital Defence Protocol',
     learn: 'Learn & Spot the Scam',
     quizzes: 'Cybersecurity Quizzes',
     progress: 'Learning Progress',
@@ -152,6 +162,7 @@ export default function App() {
             prefill={checkerPrefill}
             onClearPrefill={() => setCheckerPrefill(null)}
             onReportCheck={handleReportFromChecker}
+            onRequestReview={handleRequestReviewFromChecker}
             onLearnModule={handleOpenModule}
             onToast={pushToast}
           />
@@ -161,6 +172,7 @@ export default function App() {
           <ReportFormPage
             user={user}
             prefillCheck={reportPrefillCheck}
+            prefillMode={reportPrefillMode}
             onClearPrefill={() => setReportPrefillCheck(null)}
             onViewReport={handleOpenReport}
             onOpenModule={handleOpenModule}
@@ -185,6 +197,15 @@ export default function App() {
             onBack={() => setSection('reports')}
             onOpenModule={handleOpenModule}
             onOpenQuiz={handleOpenQuiz}
+            onToast={pushToast}
+          />
+        )}
+
+        {section === 'defence' && (
+          <DefencePage
+            user={user}
+            onOpenReport={handleOpenReport}
+            onTryDemoSample={handleTryInChecker}
             onToast={pushToast}
           />
         )}

@@ -1,6 +1,128 @@
-import { FraudReport } from '../lib/data/types';
+import { analyzeContent } from '../lib/rules/scorer';
+import { AutomatedSnapshot, FraudReport } from '../lib/data/types';
 
-export const SEED_REPORTS: FraudReport[] = [
+function freezeAutomatedAtSeed(
+  content: string,
+  analyzedAt: string
+): AutomatedSnapshot {
+  const res = analyzeContent({ inputType: 'message', content });
+  return {
+    score: res.score,
+    level: res.level,
+    triggered: res.triggered.map((r) => ({
+      ruleId: r.ruleId,
+      name: r.name,
+      weight: r.weight,
+      explain: r.explain,
+    })),
+    analyzedContent: content,
+    analyzedAt,
+    source: 'checker',
+  };
+}
+
+const RAW_SEED_REPORTS: Array<Omit<FraudReport, 'automated'>> = [
+  // Seed A: Main demo item — real jio.com bill overdue, user requested review, NOT yet reviewed
+  {
+    id: 'RPT-2026-1010',
+    userId: 'demo-user',
+    reporterName: 'Aarav Sharma',
+    reporterEmail: 'user@demo.com',
+    category: 'Phishing',
+    title: 'Jio postpaid bill overdue SMS flagged by automated checker',
+    description:
+      'Received an overdue bill reminder SMS from Jio. The automated checker flagged urgency and payment keywords, so I am requesting human review.',
+    incidentDate: '2026-12-09',
+    amountLost: 0,
+    suspiciousContent:
+      'Dear Customer, your mobile bill of Rs.599 is overdue. Pay within 24 hours to avoid disconnection of services: https://www.jio.com/pay',
+    reviewRequest: {
+      reason: 'this is my real bill from the real jio.com',
+      requestedBy: 'Aarav Sharma',
+      requestedAt: '2026-12-09T08:05:00.000Z',
+    },
+    reviewHistory: [],
+    status: 'Submitted',
+    createdAt: '2026-12-09T08:00:00.000Z',
+    notes: [],
+  },
+  // Seed B: Legitimate HDFC branch KYC notice — already reviewed Legitimate (in JARVIS, override badge)
+  {
+    id: 'RPT-2026-1011',
+    userId: 'demo-user',
+    reporterName: 'Aarav Sharma',
+    reporterEmail: 'user@demo.com',
+    category: 'Banking Scam',
+    title: 'HDFC Bank branch KYC reminder SMS',
+    description:
+      'Automated rules flagged urgency and KYC keywords, but the message directs to visit a physical HDFC Bank branch with no link or OTP request.',
+    incidentDate: '2026-12-08',
+    amountLost: 0,
+    suspiciousContent:
+      'Dear Customer, your KYC update is due. Please update your KYC immediately by visiting your nearest HDFC Bank branch with ID proof, else your account may be restricted. - HDFC Bank',
+    reviewRequest: {
+      reason: 'It only asks to visit the physical bank branch and includes no link.',
+      requestedBy: 'Aarav Sharma',
+      requestedAt: '2026-12-08T10:15:00.000Z',
+    },
+    manualReview: {
+      verdict: 'Legitimate',
+      reason:
+        'Directs the customer to visit an official HDFC Bank branch in person with no external URL, phone number, or credential/OTP request.',
+      reviewerId: 'demo-reviewer',
+      reviewerName: 'Priya Nair',
+      reviewedAt: '2026-12-08T12:00:00.000Z',
+    },
+    reviewHistory: [
+      {
+        verdict: 'Legitimate',
+        reason:
+          'Directs the customer to visit an official HDFC Bank branch in person with no external URL, phone number, or credential/OTP request.',
+        reviewerId: 'demo-reviewer',
+        reviewerName: 'Priya Nair',
+        reviewedAt: '2026-12-08T12:00:00.000Z',
+      },
+    ],
+    status: 'Resolved',
+    createdAt: '2026-12-08T10:10:00.000Z',
+    notes: [],
+  },
+  // Seed C: SBI card blocked advisory — reviewed Inconclusive (stays in ULTRON)
+  {
+    id: 'RPT-2026-1012',
+    userId: 'demo-user',
+    reporterName: 'Aarav Sharma',
+    reporterEmail: 'user@demo.com',
+    category: 'Banking Scam',
+    title: 'SBI card blocked SMS advising to call number on back of card',
+    description:
+      'Message warns of suspicious activity and says never share OTP or PIN, but automated rules still flagged urgency and credential keywords.',
+    incidentDate: '2026-12-08',
+    amountLost: 0,
+    suspiciousContent:
+      'Dear Customer, your SBI card is blocked for suspicious activity. Call the number on the back of your card immediately. Never share your OTP or PIN.',
+    manualReview: {
+      verdict: 'Inconclusive',
+      reason:
+        'reads like a genuine warning but the sender cannot be verified from text alone',
+      reviewerId: 'demo-reviewer',
+      reviewerName: 'Priya Nair',
+      reviewedAt: '2026-12-08T15:30:00.000Z',
+    },
+    reviewHistory: [
+      {
+        verdict: 'Inconclusive',
+        reason:
+          'reads like a genuine warning but the sender cannot be verified from text alone',
+        reviewerId: 'demo-reviewer',
+        reviewerName: 'Priya Nair',
+        reviewedAt: '2026-12-08T15:30:00.000Z',
+      },
+    ],
+    status: 'Under Review',
+    createdAt: '2026-12-08T14:20:00.000Z',
+    notes: [],
+  },
   {
     id: 'RPT-2026-1001',
     userId: 'demo-user',
@@ -14,6 +136,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 0,
     suspiciousContent:
       'Sir I sent Rs 12000 PhonePe request. Click Pay and enter UPI PIN to receive money immediately.',
+    reviewHistory: [],
     status: 'Under Review',
     createdAt: '2026-12-06T10:25:00.000Z',
     notes: [
@@ -27,6 +150,7 @@ export const SEED_REPORTS: FraudReport[] = [
       },
     ],
   },
+  // Seed D: Existing genuine scam seed (fake SBI KYC .xyz message) — reviewed Suspicious, agreeing with automated result
   {
     id: 'RPT-2026-1002',
     userId: 'demo-user',
@@ -40,6 +164,24 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 0,
     suspiciousContent:
       'Dear Customer, Your SBI account will be blocked today. Update PAN KYC immediately: http://sbi-kyc-update-in.xyz/login',
+    manualReview: {
+      verdict: 'Suspicious',
+      reason:
+        'Confirmed SBI brand impersonation on an unencrypted .xyz credential-harvesting domain.',
+      reviewerId: 'demo-reviewer',
+      reviewerName: 'Priya Nair',
+      reviewedAt: '2026-12-05T09:30:00.000Z',
+    },
+    reviewHistory: [
+      {
+        verdict: 'Suspicious',
+        reason:
+          'Confirmed SBI brand impersonation on an unencrypted .xyz credential-harvesting domain.',
+        reviewerId: 'demo-reviewer',
+        reviewerName: 'Priya Nair',
+        reviewedAt: '2026-12-05T09:30:00.000Z',
+      },
+    ],
     status: 'Resolved',
     createdAt: '2026-12-04T08:40:00.000Z',
     notes: [
@@ -74,6 +216,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 0,
     suspiciousContent:
       'IndiaPost: Parcel held due to invalid address. Update within 12 hrs: https://indiapost-parcel-help.click/track',
+    reviewHistory: [],
     status: 'Submitted',
     createdAt: '2026-12-08T07:15:00.000Z',
     notes: [],
@@ -91,6 +234,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 18000,
     suspiciousContent:
       'Earn Rs. 5,000 daily liking YouTube videos! Join our Telegram HR group and complete prepaid tasks.',
+    reviewHistory: [],
     status: 'Submitted',
     createdAt: '2026-12-07T16:45:00.000Z',
     notes: [],
@@ -108,6 +252,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 0,
     suspiciousContent:
       'FINAL NOTICE: FedEx parcel seized by Customs Department. Arrest warrant issued—stay on video call for digital arrest verification.',
+    reviewHistory: [],
     status: 'Under Review',
     createdAt: '2026-12-07T11:20:00.000Z',
     notes: [
@@ -134,6 +279,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 24500,
     suspiciousContent:
       'Dear Consumer, electricity will be disconnected tonight at 9:30 PM. Call officer immediately and install AnyDesk.',
+    reviewHistory: [],
     status: 'Under Review',
     createdAt: '2026-12-05T20:10:00.000Z',
     notes: [
@@ -160,6 +306,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 0,
     suspiciousContent:
       'Sender: hdfc.card.rewards@gmail.com | Redeem expiring reward points at https://hdfc-rewards-claim.top/verify',
+    reviewHistory: [],
     status: 'Resolved',
     createdAt: '2026-12-03T13:30:00.000Z',
     notes: [
@@ -186,6 +333,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 4200,
     suspiciousContent:
       'URGENT: Your FASTag KYC is incomplete and will be blacklisted today. Complete now: https://bit.ly/fastag-kyc-in',
+    reviewHistory: [],
     status: 'Submitted',
     createdAt: '2026-12-08T09:50:00.000Z',
     notes: [],
@@ -203,6 +351,7 @@ export const SEED_REPORTS: FraudReport[] = [
     amountLost: 0,
     suspiciousContent:
       'INR 650.00 debited from HDFC Bank A/c XX9102 via UPI at FreshMart.',
+    reviewHistory: [],
     status: 'Rejected',
     createdAt: '2026-12-02T18:20:00.000Z',
     notes: [
@@ -217,3 +366,10 @@ export const SEED_REPORTS: FraudReport[] = [
     ],
   },
 ];
+
+export const SEED_REPORTS: FraudReport[] = RAW_SEED_REPORTS.map((r) => ({
+  ...r,
+  automated: r.suspiciousContent
+    ? freezeAutomatedAtSeed(r.suspiciousContent, r.createdAt)
+    : undefined,
+}));

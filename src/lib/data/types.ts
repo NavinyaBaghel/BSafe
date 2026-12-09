@@ -34,6 +34,36 @@ export interface SavedCheck {
 
 export type ReportStatus = 'Submitted' | 'Under Review' | 'Resolved' | 'Rejected';
 
+export type ManualVerdict = 'Suspicious' | 'Legitimate' | 'Inconclusive';
+
+export interface AutomatedSnapshot {
+  score: number;
+  level: RiskLevel;
+  triggered: Array<{
+    ruleId: string;
+    name: string;
+    weight: number;
+    explain: string;
+  }>;
+  analyzedContent: string;
+  analyzedAt: string;
+  source: 'checker' | 'auto-run-at-submission';
+}
+
+export interface ReviewRequest {
+  reason: string;
+  requestedBy: string;
+  requestedAt: string;
+}
+
+export interface ManualReviewEntry {
+  verdict: ManualVerdict;
+  reason: string;
+  reviewerId: string;
+  reviewerName: string;
+  reviewedAt: string;
+}
+
 export interface ReportNote {
   id: string;
   reviewerId: string;
@@ -64,6 +94,10 @@ export interface FraudReport {
   evidence?: EvidenceAttachment;
   checkId?: string;
   triggeredRuleNames?: string[];
+  automated?: AutomatedSnapshot;
+  reviewRequest?: ReviewRequest;
+  manualReview?: ManualReviewEntry;
+  reviewHistory: ManualReviewEntry[];
   status: ReportStatus;
   createdAt: string;
   notes: ReportNote[];

@@ -86,7 +86,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // 1. Explain Simply (fast plain-language explanation & next steps via gemini-3.1-flash-lite)
+  // 1. Explain Simply (fast plain-language explanation & next steps via gemini-4-hydrogen)
   app.post('/api/ai/explain', async (req: Request, res: Response) => {
     if (!checkRateLimit(req)) {
       res.status(429).json({
@@ -130,7 +130,7 @@ Write a short plain-language explanation (2-3 sentences) and 3 concrete next ste
     try {
       const response = await withTimeout(
         ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
+          model: 'gemini-4-hydrogen',
           contents: prompt,
           config: {
             systemInstruction: BSAFE_AI_SYSTEM_INSTRUCTION,

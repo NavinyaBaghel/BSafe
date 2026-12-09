@@ -18,6 +18,7 @@ import {
 } from '../lib/data/categoryMap';
 import { awardBadge } from '../lib/data/learningRepo';
 import {
+  AutomatedSnapshot,
   EvidenceAttachment,
   FraudReport,
   SavedCheck,
@@ -28,6 +29,7 @@ import { ReportCategory } from '../lib/rules/types';
 interface ReportFormPageProps {
   user: SessionUser;
   prefillCheck?: SavedCheck | null;
+  prefillMode?: 'fraud' | 'review-request';
   onClearPrefill: () => void;
   onViewReport: (reportId: string) => void;
   onOpenModule: (moduleId: string) => void;
@@ -38,6 +40,7 @@ interface ReportFormPageProps {
 export function ReportFormPage({
   user,
   prefillCheck,
+  prefillMode = 'fraud',
   onClearPrefill,
   onViewReport,
   onOpenModule,
@@ -55,6 +58,9 @@ export function ReportFormPage({
   const [evidence, setEvidence] = useState<EvidenceAttachment | undefined>(undefined);
   const [linkedCheckId, setLinkedCheckId] = useState<string | undefined>(undefined);
   const [triggeredRuleNames, setTriggeredRuleNames] = useState<string[] | undefined>(undefined);
+  const [frozenAutomated, setFrozenAutomated] = useState<AutomatedSnapshot | undefined>(undefined);
+  const [isReviewRequest, setIsReviewRequest] = useState<boolean>(prefillMode === 'review-request');
+  const [reviewRequestReason, setReviewRequestReason] = useState('');
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submittedReport, setSubmittedReport] = useState<FraudReport | null>(null);
@@ -74,15 +80,32 @@ export function ReportFormPage({
             .join('\n')}`
         : `Submitted from BSafe Checker (${prefillCheck.score}/100, ${prefillCheck.level} Risk).`;
 
+    const requestMode = prefillMode === 'review-request';
+    setIsReviewRequest(requestMode);
     setTitle(
-      `Suspicious ${prefillCheck.inputType.toUpperCase()} — ${prefillCheck.suggestedCategory}`
+      requestMode
+        ? `Review request for ${prefillCheck.inputType.toUpperCase()} check — ${prefillCheck.suggestedCategory}`
+        : `Suspicious ${prefillCheck.inputType.toUpperCase()} — ${prefillCheck.suggestedCategory}`
     );
     setDescription(ruleSummary);
     setLinkedCheckId(prefillCheck.id);
     setTriggeredRuleNames(prefillCheck.triggered.map((r) => r.name));
+    setFrozenAutomated({
+      score: prefillCheck.score,
+      level: prefillCheck.level,
+      triggered: prefillCheck.triggered.map((r) => ({
+        ruleId: r.ruleId,
+        name: r.name,
+        weight: r.weight,
+        explain: r.explain,
+      })),
+      analyzedContent: prefillCheck.content,
+      analyzedAt: prefillCheck.createdAt,
+      source: 'checker',
+    });
     setSubmittedReport(null);
     onClearPrefill();
-  }, [prefillCheck]);
+  }, [prefillCheck, prefillMode]);
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -143,6 +166,11 @@ export function ReportFormPage({
       }
     }
 
+    if (isReviewRequest && reviewRequestReason.trim().length < 10) {
+      errors.reviewRequestReason =
+        'Please explain why you think it is legitimate or wrong (at least 10 characters).';
+    }
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       onToast('error', 'Please correct the highlighted fields before submitting.');
@@ -159,6 +187,8 @@ export function ReportFormPage({
       evidence,
       checkId: linkedCheckId,
       triggeredRuleNames,
+      automated: frozenAutomated,
+      reviewRequestReason: isReviewRequest ? reviewRequestReason.trim() : undefined,
     });
 
     if (res.error || !res.report) {
@@ -292,8 +322,51 @@ export function ReportFormPage({
         className="rounded-lg border border-slate-200 bg-white p-6 space-y-5"
       >
         {linkedCheckId && (
-          <div className="rounded-md border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-900">
-            Pre-filled from your Suspicious Content Checker analysis. Review or edit any details below before submitting.
+          <div className="rounded-md border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-900 space-y-1">
+            <div>
+              {isReviewRequest
+                ? 'False-positive / review request pre-filled from your Suspicious Content Checker analysis. The automated rule snapshot below is frozen for reviewer comparison.'
+                : 'Pre-filled from your Suspicious Content Checker analysis. Review or edit any details below before submitting.'}
+            </div>
+            {frozenAutomated && (
+              <div className="font-mono text-xs text-blue-950">
+                Frozen Automated Result: {frozenAutomated.level} ({frozenAutomated.score}/100,{' '}
+                {frozenAutomated.triggered.length} rule{frozenAutomated.triggered.length === 1 ? '' : 's'})
+              </div>
+            )}
+          </div>
+        )}
+
+        {isReviewRequest && (
+          <div>
+            <label
+              htmlFor="review-request-reason"
+              className="block text-sm font-medium text-slate-800 mb-1"
+            >
+              Why do you think it is legitimate or wrong? *
+            </label>
+            <textarea
+              id="review-request-reason"
+              rows={3}
+              value={reviewRequestReason}
+              onChange={(e) => {
+                setReviewRequestReason(e.target.value);
+                if (fieldErrors.reviewRequestReason) {
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.reviewRequestReason;
+                    return next;
+                  });
+                }
+              }}
+              placeholder="Explain why you believe this message/link is legitimate or why the automated score is wrong (min 10 characters)..."
+              className="w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none"
+            />
+            {fieldErrors.reviewRequestReason && (
+              <p role="alert" className="mt-1 text-xs text-red-700">
+                {fieldErrors.reviewRequestReason}
+              </p>
+            )}
           </div>
         )}
 

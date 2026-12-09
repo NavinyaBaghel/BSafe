@@ -127,7 +127,7 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-slate-900">
-            Optional AI Assistance (Separate from Rule Score)
+            Automated (AI) — Optional Assistance (Separate from Rule Score)
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             Your risk score ({analysis.score}/100) and level ({analysis.level}) are determined strictly by transparent JavaScript rules. AI helpers are optional and never alter the score.
@@ -188,7 +188,9 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
       {explanation && (
         <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold text-slate-900">Plain-Language Explanation</h4>
+            <h4 className="text-sm font-semibold text-slate-900">
+              Automated (AI) — Plain-Language Explanation
+            </h4>
             <span className="text-xs text-slate-500">
               AI-generated explanation. Not a guarantee of safety.
             </span>
@@ -209,7 +211,7 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
         <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-slate-900">
-              AI Second Opinion — Extra Contextual Signals
+              Automated (AI) — Second Opinion &amp; Contextual Signals
             </h4>
             <span className="text-xs text-slate-500">
               AI-generated explanation. Not a guarantee of safety.
@@ -242,7 +244,7 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
         <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-slate-900">
-              Live Web Threat Advisories (Google Search Grounded)
+              Automated (AI) — Live Web Threat Advisories
             </h4>
             <span className="text-xs text-slate-500">
               AI-generated explanation. Not a guarantee of safety.
