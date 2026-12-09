@@ -113,7 +113,7 @@ export const TEXT_RULES: RuleDefinition[] = [
     test(input) {
       return collectRegexMatches(
         input,
-        /\b((?:enter|put|type)\s+(?:your\s+)?(?:upi\s+)?pin\s+to\s+(?:receive|get|claim|accept)|scan\s+(?:this\s+)?qr(?:\s+code)?\s+to\s+(?:receive|get|claim)|accept\s+(?:the\s+)?(?:collect|payment)\s+request\s+to\s+(?:receive|get)|click\s+pay\s+to\s+(?:receive|get)|approve\s+request\s+to\s+receive|refund\s+via\s+upi\s+pin)\b/gi
+        /\b((?:enter|put|type)\s+(?:your\s+)?(?:upi\s+)?pin\s+to\s+(?:receive|get|claim|accept)|scan\s+(?:this\s+)?qr(?:\s+code)?\s+to\s+(?:receive|get|claim)|accept\s+(?:the\s+)?(?:collect|payment)\s+request\s+to\s+(?:receive|get)|click\s+pay\s+to\s+(?:receive|get)|approve\s+request\s+to\s+receive|refund\s+via\s+upi\s+pin|(?:upi\s+)?pin\s+(?:dalo|daalo|dalen|daalen|enter\s+karo)\s+(?:paise|money|refund)\s+(?:lene|paane|receive\s+karne)\s+ke\s+liye|qr\s+(?:code\s+)?scan\s+karo\s+(?:paise|refund)\s+(?:lene|paane)\s+ke\s+liye)\b/gi
       );
     },
   },
@@ -145,7 +145,7 @@ export const TEXT_RULES: RuleDefinition[] = [
     test(input) {
       return collectRegexMatches(
         input,
-        /\b(congratulations[!,.]?\s+you(?:'ve| have)?\s+won|lucky\s+draw|lottery\s+winner|claim\s+(?:your\s+)?(?:prize|reward|cashback|bonus|gift)|won\s+(?:rs\.?|inr|₹)?\s*[\d,]+|scratch\s+card\s+reward|earn\s+(?:rs\.?|inr|₹)?\s*[\d,]+\s*(?:daily|per day|weekly)|part[- ]time\s+(?:online\s+)?job|like\s+youtube\s+videos\s+and\s+earn|registration\s+fee\s+for\s+job)\b/gi
+        /\b(congratulations[!,.]?\s+you(?:'ve| have)?\s+won|lucky\s+draw|lottery\s+(?:winner|lagi|jeeta)|aapne\s+(?:jeeta|jeete)|inaam\s+(?:mila|jeeta)|claim\s+(?:your\s+)?(?:prize|reward|cashback|bonus|gift)|won\s+(?:rs\.?|inr|₹)?\s*[\d,]+(?:\s*(?:lakh|lac|crore|cr))?|\d+\s*(?:lakh|lac|crore)\s+(?:lottery|prize|inaam|reward)|₹\s*[\d,]+(?:\s*(?:lakh|lac|crore))?\s+(?:lottery|prize|reward|cashback)|scratch\s+card\s+reward|earn\s+(?:rs\.?|inr|₹)?\s*[\d,]+\s*(?:daily|per day|weekly)|ghar\s+baithe\s+kamaye|part[- ]time\s+(?:online\s+)?job|like\s+youtube\s+videos\s+and\s+earn|registration\s+fee\s+for\s+job)\b/gi
       );
     },
   },
