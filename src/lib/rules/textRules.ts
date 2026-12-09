@@ -95,10 +95,16 @@ export const TEXT_RULES: RuleDefinition[] = [
     explain:
       'No genuine bank, UPI provider, or government official ever asks for your OTP, UPI PIN, ATM PIN, CVV, card number, or password over SMS, email, or call.',
     test(input) {
-      return collectRegexMatches(
+      const rawMatches = collectRegexMatches(
         input,
         /\b(share(?: your)? (?:otp|pin|cvv|password)|enter(?: your)? (?:otp|upi pin|mpin|atm pin|cvv|password|card number)|send(?: your)? (?:otp|pin|cvv|password)|(?:otp|upi pin|mpin|atm pin|cvv|card number|debit card|credit card|netbanking password)\s*(?:required|needed|here|to verify|to confirm|to unlock))\b/gi
       );
+      if (!rawMatches) return null;
+      const filtered = rawMatches.filter((m) => {
+        const before = input.slice(Math.max(0, m.start - 20), m.start).toLowerCase();
+        return !/\b(?:do\s+not|don't|never)\s+$/.test(before);
+      });
+      return filtered.length > 0 ? filtered : null;
     },
   },
   {
