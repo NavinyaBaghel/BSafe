@@ -1,16 +1,44 @@
 import { RuleDefinition, RuleMatch } from './types';
 
 export const OFFICIAL_BRAND_DOMAINS: Record<string, string[]> = {
-  paytm: ['paytm.com', 'paytmbank.com'],
+  paytm: ['paytm.com', 'paytmbank.com', 'paytmpayments.com'],
+  paytmpayments: ['paytmpayments.com'],
+  bhim: ['bhimupi.org.in'],
   sbi: ['sbi.co.in', 'onlinesbi.sbi', 'onlinesbi.com', 'sbicard.com', 'yonosbi.com'],
+  sbicard: ['sbicard.com'],
   hdfc: ['hdfcbank.com', 'hdfc.com', 'hdfcsec.com'],
   icici: ['icicibank.com', 'icicidirect.com', 'icicilombard.com'],
   npci: ['npci.org.in'],
   amazon: ['amazon.in', 'amazon.com', 'amzn.in', 'amzn.to'],
   google: ['google.com', 'google.co.in', 'accounts.google.com', 'pay.google.com'],
+  github: ['github.com'],
+  paypal: ['paypal.com'],
+  microsoft: ['microsoft.com', 'live.com', 'office.com', 'outlook.com'],
+  apple: ['apple.com', 'icloud.com'],
+  netflix: ['netflix.com'],
+  facebook: ['facebook.com', 'fb.com'],
+  meta: ['meta.com'],
+  instagram: ['instagram.com'],
+  whatsapp: ['whatsapp.com'],
+  linkedin: ['linkedin.com'],
+  dropbox: ['dropbox.com'],
+  dhl: ['dhl.com', 'dhl.co.in'],
+  fedex: ['fedex.com'],
+  ups: ['ups.com'],
   phonepe: ['phonepe.com'],
   axis: ['axisbank.com'],
   kotak: ['kotak.com', 'kotakbank.com'],
+  pnb: ['pnbindia.in'],
+  bankofbaroda: ['bankofbaroda.in'],
+  canara: ['canarabank.com'],
+  yesbank: ['yesbank.in'],
+  indusind: ['indusind.com'],
+  jio: ['jio.com'],
+  airtel: ['airtel.in', 'airtel.com'],
+  lic: ['licindia.in'],
+  ola: ['olacabs.com', 'olaelectric.com'],
+  swiggy: ['swiggy.com'],
+  zomato: ['zomato.com'],
   flipkart: ['flipkart.com'],
   irctc: ['irctc.co.in'],
   uidai: ['uidai.gov.in', 'myaadhaar.uidai.gov.in'],
@@ -285,6 +313,24 @@ export const URL_RULES: RuleDefinition[] = [
               text: input.slice(idx, idx + brand.length),
               source: 'content',
             });
+          }
+          continue;
+        }
+
+        // Also catch brand impersonation inside path/query on a foreign domain
+        if (brand.length >= 4 && !isOfficialDomain(cleanHost)) {
+          const pathRegex = new RegExp(`\\b${brand}\\b`, 'i');
+          const pathMatch = pathRegex.exec(parts.pathAndQuery);
+          if (pathMatch) {
+            const pathIdx = lowerInput.indexOf(brand, parts.hostEnd);
+            if (pathIdx >= 0) {
+              matches.push({
+                start: pathIdx,
+                end: pathIdx + brand.length,
+                text: input.slice(pathIdx, pathIdx + brand.length),
+                source: 'content',
+              });
+            }
           }
         }
       }
