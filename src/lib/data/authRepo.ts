@@ -201,7 +201,10 @@ export async function loginWithCredentials(
     email: match.email,
     role: match.role,
   };
-  writeStorage(SESSION_KEY, session);
+  const sessionWrite = writeStorage(SESSION_KEY, session);
+  if (!sessionWrite.ok) {
+    return { error: sessionWrite.error };
+  }
   return { user: session };
 }
 
@@ -238,14 +241,20 @@ export async function registerUserAccount(params: {
     createdAt: new Date().toISOString(),
   });
 
-  writeStorage(ACCOUNTS_KEY, [...accounts, newAccount]);
+  const accountsWrite = writeStorage(ACCOUNTS_KEY, [...accounts, newAccount]);
+  if (!accountsWrite.ok) {
+    return { error: accountsWrite.error };
+  }
   const session: SessionUser = {
     id: newAccount.id,
     name: newAccount.name,
     email: newAccount.email,
     role: 'user',
   };
-  writeStorage(SESSION_KEY, session);
+  const sessionWrite = writeStorage(SESSION_KEY, session);
+  if (!sessionWrite.ok) {
+    return { error: sessionWrite.error };
+  }
   return { user: session };
 }
 

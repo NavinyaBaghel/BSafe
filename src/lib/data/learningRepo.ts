@@ -109,11 +109,11 @@ export function awardBadge(userId: string, badgeKey: BadgeKey): boolean {
   if (all.some((b) => b.userId === userId && b.badgeKey === badgeKey)) {
     return false;
   }
-  writeStorage(BADGES_KEY, [
+  const res = writeStorage(BADGES_KEY, [
     ...all,
     { userId, badgeKey, earnedAt: new Date().toISOString() },
   ]);
-  return true;
+  return res.ok;
 }
 
 export function getCompletedModulesForUser(userId: string): ModuleCompletion[] {
@@ -123,6 +123,7 @@ export function getCompletedModulesForUser(userId: string): ModuleCompletion[] {
 export function toggleModuleComplete(userId: string, moduleId: string): {
   completed: boolean;
   newlyEarnedBadges: BadgeKey[];
+  storageError?: string;
 } {
   const all = ensureModules();
   const exists = all.some((m) => m.userId === userId && m.moduleId === moduleId);
@@ -130,7 +131,10 @@ export function toggleModuleComplete(userId: string, moduleId: string): {
 
   if (exists) {
     const next = all.filter((m) => !(m.userId === userId && m.moduleId === moduleId));
-    writeStorage(MODULES_KEY, next);
+    const res = writeStorage(MODULES_KEY, next);
+    if (!res.ok) {
+      return { completed: true, newlyEarnedBadges, storageError: res.error };
+    }
     return { completed: false, newlyEarnedBadges };
   }
 
@@ -138,7 +142,10 @@ export function toggleModuleComplete(userId: string, moduleId: string): {
     ...all,
     { userId, moduleId, completedAt: new Date().toISOString() },
   ];
-  writeStorage(MODULES_KEY, next);
+  const res = writeStorage(MODULES_KEY, next);
+  if (!res.ok) {
+    return { completed: false, newlyEarnedBadges, storageError: res.error };
+  }
 
   const userCompletedCount = next.filter((m) => m.userId === userId).length;
   if (userCompletedCount >= LEARNING_MODULES.length) {
@@ -161,7 +168,7 @@ export function recordQuizAttempt(params: {
   moduleId: string;
   score: number;
   total: number;
-}): { attempt: QuizAttempt; newlyEarnedBadges: BadgeKey[] } {
+}): { attempt: QuizAttempt; newlyEarnedBadges: BadgeKey[]; storageError?: string } {
   const percent = params.total > 0 ? Math.round((params.score / params.total) * 100) : 0;
   const passed = percent >= 60;
   const attempt: QuizAttempt = {
@@ -176,7 +183,10 @@ export function recordQuizAttempt(params: {
   };
 
   const all = ensureQuizzes();
-  writeStorage(QUIZZES_KEY, [...all, attempt]);
+  const res = writeStorage(QUIZZES_KEY, [...all, attempt]);
+  if (!res.ok) {
+    return { attempt, newlyEarnedBadges: [], storageError: res.error };
+  }
 
   const newlyEarnedBadges: BadgeKey[] = [];
   if (passed && awardBadge(params.userId, 'first-quiz')) {
@@ -197,7 +207,7 @@ export function recordSimulationCompletion(params: {
   userId: string;
   simulationId: string;
   correct: boolean;
-}): { newlyEarnedBadges: BadgeKey[] } {
+}): { newlyEarnedBadges: BadgeKey[]; storageError?: string } {
   const all = ensureSims();
   const filtered = all.filter(
     (s) => !(s.userId === params.userId && s.simulationId === params.simulationId)
@@ -211,7 +221,10 @@ export function recordSimulationCompletion(params: {
       completedAt: new Date().toISOString(),
     },
   ];
-  writeStorage(SIMS_KEY, next);
+  const res = writeStorage(SIMS_KEY, next);
+  if (!res.ok) {
+    return { newlyEarnedBadges: [], storageError: res.error };
+  }
 
   const newlyEarnedBadges: BadgeKey[] = [];
   const correctCount = next.filter((s) => s.userId === params.userId && s.correct).length;

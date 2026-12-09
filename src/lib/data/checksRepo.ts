@@ -67,7 +67,10 @@ export function getCheckById(userId: string, checkId: string): SavedCheck | unde
   return ensureChecks().find((c) => c.id === checkId && c.userId === userId);
 }
 
-export function saveCheckResult(userId: string, analysis: AnalysisResult): SavedCheck {
+export function saveCheckResult(
+  userId: string,
+  analysis: AnalysisResult
+): SavedCheck & { storageError?: string } {
   const all = ensureChecks();
   const saved: SavedCheck = {
     id: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -82,6 +85,9 @@ export function saveCheckResult(userId: string, analysis: AnalysisResult): Saved
     recommendedModuleId: analysis.recommendedModuleId,
     createdAt: new Date().toISOString(),
   };
-  writeStorage(CHECKS_KEY, [saved, ...all].slice(0, 100));
+  const writeRes = writeStorage(CHECKS_KEY, [saved, ...all].slice(0, 100));
+  if (!writeRes.ok) {
+    return { ...saved, storageError: writeRes.error };
+  }
   return saved;
 }

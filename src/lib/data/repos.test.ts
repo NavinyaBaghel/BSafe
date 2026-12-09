@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearMemoryStorageForTests, readStorage, writeStorage } from './storage';
+import {
+  clearMemoryStorageForTests,
+  readStorage,
+  setStorageWriteFailureForTests,
+  writeStorage,
+} from './storage';
 import { loginWithCredentials, registerUserAccount } from './authRepo';
 import {
   calculateThreatIndicator,
@@ -284,4 +289,43 @@ test('tampered session role to reviewer for a normal user is refused by reportsR
     reason: 'Tampered session classification attempt',
   });
   assert.ok(classifyAttempt.error?.includes('Unauthorized'));
+});
+
+test('failing storage write returns error and does not corrupt existing data', async () => {
+  clearMemoryStorageForTests();
+  const userLogin = (await loginWithCredentials('user@demo.com', 'user123')).user!;
+  const before = getReportsForActor(userLogin);
+  assert.equal(before.length, 6);
+
+  setStorageWriteFailureForTests(
+    'Browser storage is full. Remove old reports or use a smaller file.'
+  );
+  const failedCreate = createFraudReport(userLogin, {
+    category: 'Phishing',
+    title: 'Quota failure test report',
+    description: 'Testing that quota failure does not throw or corrupt existing reports.',
+    incidentDate: '2026-12-09',
+  });
+  assert.equal(failedCreate.report, undefined);
+  assert.ok(failedCreate.error?.includes('storage is full'));
+
+  setStorageWriteFailureForTests(null);
+  const after = getReportsForActor(userLogin);
+  assert.equal(after.length, 6);
+
+  // Mismatched data-URL prefix is also rejected
+  const badMime = createFraudReport(userLogin, {
+    category: 'Phishing',
+    title: 'Mismatched MIME evidence test',
+    description: 'Testing that mismatched data URL prefix is rejected safely.',
+    incidentDate: '2026-12-09',
+    evidence: {
+      name: 'fake.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 100,
+      dataUrl: 'data:image/png;base64,AAAA',
+    },
+  });
+  assert.equal(badMime.report, undefined);
+  assert.ok(badMime.error?.includes('does not match'));
 });

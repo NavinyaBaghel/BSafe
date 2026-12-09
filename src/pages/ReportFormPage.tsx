@@ -11,6 +11,7 @@ import {
   ALLOWED_EVIDENCE_MIME_TYPES,
   createFraudReport,
   MAX_EVIDENCE_BYTES,
+  MAX_PDF_BYTES,
 } from '../lib/data/reportsRepo';
 import {
   getModuleForCategory,
@@ -107,7 +108,57 @@ export function ReportFormPage({
     onClearPrefill();
   }, [prefillCheck, prefillMode]);
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+  function clearEvidenceError() {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.evidence;
+      return next;
+    });
+  }
+
+  function downscaleImageToJpeg(
+    file: File
+  ): Promise<{ dataUrl: string; mimeType: string; sizeBytes: number }> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file.'));
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') {
+          reject(new Error('Invalid image file data.'));
+          return;
+        }
+        const rawUrl = reader.result;
+        const img = new Image();
+        img.onerror = () => reject(new Error('Could not decode image.'));
+        img.onload = () => {
+          const maxSide = 1280;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const targetW = Math.max(1, Math.round(img.width * scale));
+          const targetH = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve({ dataUrl: rawUrl, mimeType: file.type, sizeBytes: file.size });
+            return;
+          }
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          const jpegUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const approxBytes = Math.round(((jpegUrl.split(',')[1]?.length ?? 0) * 3) / 4);
+          resolve({
+            dataUrl: jpegUrl,
+            mimeType: 'image/jpeg',
+            sizeBytes: approxBytes,
+          });
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -119,31 +170,53 @@ export function ReportFormPage({
       return;
     }
 
-    if (file.size > MAX_EVIDENCE_BYTES) {
-      setFieldErrors((prev) => ({
-        ...prev,
-        evidence: 'File exceeds the 1.5 MB limit for browser storage.',
-      }));
+    if (file.type === 'application/pdf') {
+      if (file.size > MAX_PDF_BYTES) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          evidence:
+            'PDF files are limited to 800 KB because browser localStorage has a ~5 MB total quota.',
+        }));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setEvidence({
+            name: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            dataUrl: reader.result,
+          });
+          clearEvidenceError();
+        }
+      };
+      reader.readAsDataURL(file);
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setEvidence({
-          name: file.name,
-          mimeType: file.type,
-          sizeBytes: file.size,
-          dataUrl: reader.result,
-        });
-        setFieldErrors((prev) => {
-          const next = { ...prev };
-          delete next.evidence;
-          return next;
-        });
+    try {
+      const compressed = await downscaleImageToJpeg(file);
+      if (compressed.sizeBytes > MAX_EVIDENCE_BYTES) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          evidence: 'Compressed image still exceeds the 1.5 MB limit for browser storage.',
+        }));
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+      setEvidence({
+        name: file.name.replace(/\.[^.]+$/, '.jpg'),
+        mimeType: compressed.mimeType,
+        sizeBytes: compressed.sizeBytes,
+        dataUrl: compressed.dataUrl,
+      });
+      clearEvidenceError();
+    } catch {
+      setFieldErrors((prev) => ({
+        ...prev,
+        evidence: 'Could not process the selected image file.',
+      }));
+    }
   }
 
   function handleSubmit(e: FormEvent) {

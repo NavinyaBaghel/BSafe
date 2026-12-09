@@ -119,6 +119,9 @@ export function CheckerPage({
       senderAddress: type === 'email' ? sender?.trim() || undefined : undefined,
     });
     const saved = saveCheckResult(user.id, result);
+    if (saved.storageError) {
+      onToast('error', saved.storageError);
+    }
     setCurrentAnalysis(result);
     setCurrentSavedCheck(saved);
     setRecentChecks(getRecentChecksForUser(user.id));

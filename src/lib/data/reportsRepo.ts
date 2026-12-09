@@ -25,6 +25,7 @@ export const ALLOWED_EVIDENCE_MIME_TYPES = [
 
 // Keep localStorage resilient while supporting real image/PDF uploads
 export const MAX_EVIDENCE_BYTES = 1.5 * 1024 * 1024;
+export const MAX_PDF_BYTES = 800 * 1024;
 
 function normalizeReport(r: FraudReport): FraudReport {
   return {
@@ -134,8 +135,19 @@ export function createFraudReport(
     if (!ALLOWED_EVIDENCE_MIME_TYPES.includes(input.evidence.mimeType)) {
       return { error: 'Evidence file must be PNG, JPG, WebP, or PDF.' };
     }
-    if (input.evidence.sizeBytes > MAX_EVIDENCE_BYTES) {
-      return { error: 'Evidence file exceeds the 1.5 MB limit for local storage.' };
+    const maxBytes =
+      input.evidence.mimeType === 'application/pdf' ? MAX_PDF_BYTES : MAX_EVIDENCE_BYTES;
+    if (input.evidence.sizeBytes > maxBytes) {
+      return {
+        error:
+          input.evidence.mimeType === 'application/pdf'
+            ? 'PDF file exceeds the 800 KB limit for local browser storage.'
+            : 'Evidence file exceeds the 1.5 MB limit for local storage.',
+      };
+    }
+    const expectedPrefix = `data:${input.evidence.mimeType};`;
+    if (!input.evidence.dataUrl.startsWith(expectedPrefix)) {
+      return { error: 'Evidence file content does not match the declared file type.' };
     }
   }
 
@@ -193,12 +205,12 @@ export function createFraudReport(
     notes: [],
   };
 
-  try {
-    writeStorage(REPORTS_KEY, [newReport, ...all]);
-  } catch {
+  const writeRes = writeStorage(REPORTS_KEY, [newReport, ...all]);
+  if (!writeRes.ok) {
     return {
       error:
-        'Local browser storage is full. Please attach a smaller evidence file or submit without an attachment.',
+        writeRes.error ??
+        'Browser storage is full. Remove old reports or use a smaller file.',
     };
   }
   return { report: newReport };
@@ -247,7 +259,10 @@ export function updateReportAsReviewer(
 
   const nextAll = [...all];
   nextAll[index] = updatedReport;
-  writeStorage(REPORTS_KEY, nextAll);
+  const writeRes = writeStorage(REPORTS_KEY, nextAll);
+  if (!writeRes.ok) {
+    return { error: writeRes.error ?? 'Browser storage is full. Remove old reports or use a smaller file.' };
+  }
   return { report: updatedReport };
 }
 
@@ -297,7 +312,10 @@ export function classifyReportAsReviewer(
 
   const nextAll = [...all];
   nextAll[index] = updatedReport;
-  writeStorage(REPORTS_KEY, nextAll);
+  const writeRes = writeStorage(REPORTS_KEY, nextAll);
+  if (!writeRes.ok) {
+    return { error: writeRes.error ?? 'Browser storage is full. Remove old reports or use a smaller file.' };
+  }
   return { report: updatedReport };
 }
 
@@ -339,7 +357,10 @@ export function requestReviewOfResult(
 
   const nextAll = [...all];
   nextAll[index] = updatedReport;
-  writeStorage(REPORTS_KEY, nextAll);
+  const writeRes = writeStorage(REPORTS_KEY, nextAll);
+  if (!writeRes.ok) {
+    return { error: writeRes.error ?? 'Browser storage is full. Remove old reports or use a smaller file.' };
+  }
   return { report: updatedReport };
 }
 
