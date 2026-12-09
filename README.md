@@ -203,6 +203,9 @@ When `GEMINI_API_KEY` is configured in `.env`, the Express server exposes rate-l
 - **Citizen User**: `user@demo.com` / `user123`
 - **Reviewer**: `reviewer@demo.com` / `review123`
 
+### Demo Limitations
+This is a front-end-only demo: accounts, sessions, checks, fraud reports, and learning progress live in browser `localStorage`. Role checks re-resolve the account role from the local accounts store rather than trusting the session object alone, but a production deployment would enforce authentication, session signing, and reviewer authorization server-side.
+
 ### Scripts & Verification
 ```bash
 npm run lint     # TypeScript check (tsc --noEmit)

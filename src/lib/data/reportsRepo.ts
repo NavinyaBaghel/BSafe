@@ -1,6 +1,7 @@
 import { SEED_REPORTS } from '../../content/seedReports';
 import { analyzeContent } from '../rules/scorer';
 import { ReportCategory } from '../rules/types';
+import { getAccountRoleById } from './authRepo';
 import { readStorage, writeStorage } from './storage';
 import {
   AutomatedSnapshot,
@@ -47,10 +48,16 @@ export function resetDemoReports(): FraudReport[] {
   return SEED_REPORTS.map(normalizeReport);
 }
 
+export function isVerifiedReviewer(actor: SessionUser): boolean {
+  // Never trust actor.role from the session object alone; re-resolve from the accounts store
+  return getAccountRoleById(actor.id) === 'reviewer';
+}
+
 export function getReportsForActor(actor: SessionUser): FraudReport[] {
   const all = ensureReports();
-  const visible =
-    actor.role === 'reviewer' ? all : all.filter((r) => r.userId === actor.id);
+  const visible = isVerifiedReviewer(actor)
+    ? all
+    : all.filter((r) => r.userId === actor.id);
   return [...visible].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
@@ -63,7 +70,7 @@ export function getReportByIdForActor(
   const all = ensureReports();
   const report = all.find((r) => r.id === reportId);
   if (!report) return null;
-  if (actor.role !== 'reviewer' && report.userId !== actor.id) {
+  if (!isVerifiedReviewer(actor) && report.userId !== actor.id) {
     return null;
   }
   return report;
@@ -202,8 +209,8 @@ export function updateReportAsReviewer(
   reportId: string,
   update: { status: ReportStatus; note: string }
 ): { report?: FraudReport; error?: string } {
-  // Strict role enforcement inside the data layer (not just hidden UI controls)
-  if (actor.role !== 'reviewer') {
+  // Re-resolve role from accounts store instead of trusting session role
+  if (!isVerifiedReviewer(actor)) {
     return { error: 'Unauthorized: Only reviewers can update report status or add reviewer notes.' };
   }
 
@@ -255,7 +262,7 @@ export function classifyReportAsReviewer(
   reportId: string,
   input: { verdict: ManualVerdict; reason: string }
 ): { report?: FraudReport; error?: string } {
-  if (actor.role !== 'reviewer') {
+  if (!isVerifiedReviewer(actor)) {
     return { error: 'Unauthorized: Only reviewers can classify reports.' };
   }
 

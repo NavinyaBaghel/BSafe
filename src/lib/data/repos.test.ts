@@ -264,3 +264,24 @@ test('auth stores PBKDF2 hashes with salt, discards v1 key, and rejects wrong pa
     assert.equal(acc.password, undefined);
   }
 });
+
+test('tampered session role to reviewer for a normal user is refused by reportsRepo', async () => {
+  clearMemoryStorageForTests();
+  const userLogin = (await loginWithCredentials('user@demo.com', 'user123')).user!;
+  const tamperedSession = { ...userLogin, role: 'reviewer' as const };
+
+  // Should still only see own 6 reports, not all 12
+  assert.equal(getReportsForActor(tamperedSession).length, 6);
+
+  const statusAttempt = updateReportAsReviewer(tamperedSession, 'RPT-2026-1001', {
+    status: 'Resolved',
+    note: 'Tampered session attempt',
+  });
+  assert.ok(statusAttempt.error?.includes('Unauthorized'));
+
+  const classifyAttempt = classifyReportAsReviewer(tamperedSession, 'RPT-2026-1010', {
+    verdict: 'Legitimate',
+    reason: 'Tampered session classification attempt',
+  });
+  assert.ok(classifyAttempt.error?.includes('Unauthorized'));
+});
