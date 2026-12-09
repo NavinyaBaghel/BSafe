@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   getCurrentSession,
   loginWithCredentials,
@@ -12,16 +12,44 @@ import {
 import { SavedCheck, SessionUser } from './lib/data/types';
 import { AppShell, NavSection } from './components/AppShell';
 import { ToastContainer, ToastItem } from './components/ToastContainer';
-import { AuthPage } from './pages/AuthPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { CheckerPage, CheckerPrefill } from './pages/CheckerPage';
-import { ReportFormPage } from './pages/ReportFormPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { ReportDetailPage } from './pages/ReportDetailPage';
-import { DefencePage } from './pages/DefencePage';
-import { LearnPage } from './pages/LearnPage';
-import { QuizzesPage } from './pages/QuizzesPage';
-import { ProgressPage } from './pages/ProgressPage';
+import type { CheckerPrefill } from './pages/CheckerPage';
+
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const CheckerPage = lazy(() =>
+  import('./pages/CheckerPage').then((m) => ({ default: m.CheckerPage }))
+);
+const ReportFormPage = lazy(() =>
+  import('./pages/ReportFormPage').then((m) => ({ default: m.ReportFormPage }))
+);
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage }))
+);
+const ReportDetailPage = lazy(() =>
+  import('./pages/ReportDetailPage').then((m) => ({ default: m.ReportDetailPage }))
+);
+const DefencePage = lazy(() =>
+  import('./pages/DefencePage').then((m) => ({ default: m.DefencePage }))
+);
+const LearnPage = lazy(() =>
+  import('./pages/LearnPage').then((m) => ({ default: m.LearnPage }))
+);
+const QuizzesPage = lazy(() =>
+  import('./pages/QuizzesPage').then((m) => ({ default: m.QuizzesPage }))
+);
+const ProgressPage = lazy(() =>
+  import('./pages/ProgressPage').then((m) => ({ default: m.ProgressPage }))
+);
+
+function PageLoadingFallback() {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+      Loading view...
+    </div>
+  );
+}
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getCurrentSession());
@@ -111,7 +139,9 @@ export default function App() {
   if (!user) {
     return (
       <>
-        <AuthPage onAuthenticated={handleAuthenticated} />
+        <Suspense fallback={<PageLoadingFallback />}>
+          <AuthPage onAuthenticated={handleAuthenticated} />
+        </Suspense>
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
     );
@@ -143,6 +173,7 @@ export default function App() {
         }}
         onLogout={handleLogout}
       >
+        <Suspense fallback={<PageLoadingFallback />}>
         {section === 'home' && (
           <DashboardPage
             user={user}
@@ -237,6 +268,7 @@ export default function App() {
             onStartQuiz={handleOpenQuiz}
           />
         )}
+        </Suspense>
       </AppShell>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
