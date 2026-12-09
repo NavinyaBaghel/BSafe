@@ -1,1 +1,6 @@
-{"name":"Untitled","description":"Cybersecurity \u0026 Digital Trust platform to detect phishing and scams with transparent rules, report cyber fraud, and build safe digital habits.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
+{
+  "name": "BSafe",
+  "description": "Cybersecurity & Digital Trust platform to detect phishing and scams with transparent rules, report cyber fraud, and build safer digital habits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

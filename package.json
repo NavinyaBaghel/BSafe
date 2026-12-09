@@ -1,7 +1,8 @@
 {
-  "name": "react-example",
+  "name": "bsafe",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Cybersecurity & Digital Trust platform to detect phishing and scams with transparent rules, report cyber fraud, and build safer digital habits.",
   "type": "module",
   "engines": {
     "node": ">=20"
