@@ -71,7 +71,7 @@ function inferCategoryAndModule(
   if (ids.has('text-fake-kyc') || ids.has('text-remote-access') || ids.has('sender-free-email-impersonation')) {
     return { suggestedCategory: 'Banking Scam', recommendedModuleId: 'mod-fake-kyc' };
   }
-  if (ids.has('text-prize-lottery-job')) {
+  if (ids.has('text-prize-lottery-job') || ids.has('text-advance-fee')) {
     return { suggestedCategory: 'Fake Job/Lottery', recommendedModuleId: 'mod-social-engineering' };
   }
   if (ids.has('text-threats')) {

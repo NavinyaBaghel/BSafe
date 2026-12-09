@@ -150,6 +150,22 @@ export const TEXT_RULES: RuleDefinition[] = [
     },
   },
   {
+    id: 'text-advance-fee',
+    name: 'Advance Fee, Processing Charge, or Deposit Request',
+    type: 'text',
+    weight: 30,
+    relatedCategory: 'Fake Job/Lottery',
+    relatedModuleId: 'mod-social-engineering',
+    explain:
+      'Legitimate lotteries, refunds, jobs, and couriers never ask you to pay an upfront processing fee, registration fee, customs charge, or refundable security deposit to release money or a parcel.',
+    test(input) {
+      return collectRegexMatches(
+        input,
+        /\b(processing\s+(?:fee|charge)|registration\s+(?:fee|charge)|customs\s+(?:fee|charge|duty)|token\s+amount|refundable\s+(?:security\s+)?deposit|security\s+deposit\s+(?:to|for)\s+(?:claim|release|unlock|job)|pay\s+(?:[\w₹.,\s]{0,25})?(?:via\s+upi\s+)?to\s+(?:claim|release|unlock|receive)|claim\s+karne\s+ke\s+liye\s+(?:pay|charge|fee|paise)|parcel\s+chhudwane\s+ke\s+liye)\b/gi
+      );
+    },
+  },
+  {
     id: 'text-threats',
     name: 'Coercive Threats (Arrest, Legal Action, or Disconnection)',
     type: 'text',
