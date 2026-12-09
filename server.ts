@@ -137,7 +137,7 @@ async function startServer() {
 
   // Health endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true });
+    res.json({ ok: true, aiEnabled: Boolean(createGeminiClient()) });
   });
 
   // 1. Explain Simply (fast plain-language explanation & next steps via gemini-4-hydrogen)

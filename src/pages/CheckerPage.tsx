@@ -23,6 +23,7 @@ import { RiskGauge } from '../components/RiskGauge';
 import { HighlightedText } from '../components/HighlightedText';
 import { RuleList } from '../components/RuleList';
 import { AiInsightsPanel } from '../components/AiInsightsPanel';
+import { useAiEnabled } from '../lib/ai/health';
 
 export interface CheckerPrefill {
   inputType: CheckInputType;
@@ -91,6 +92,7 @@ export function CheckerPage({
   onLearnModule,
   onToast,
 }: CheckerPageProps) {
+  const aiEnabled = useAiEnabled();
   const [inputType, setInputType] = useState<CheckInputType>('url');
   const [content, setContent] = useState('');
   const [senderAddress, setSenderAddress] = useState('');
@@ -483,19 +485,21 @@ export function CheckerPage({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={handleFindSimilar}
-                disabled={matchLoading}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap"
-              >
-                {matchLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Network className="w-4 h-4 text-blue-700" aria-hidden="true" />
-                )}
-                <span>Match similar guides &amp; reports</span>
-              </button>
+              {aiEnabled && (
+                <button
+                  type="button"
+                  onClick={handleFindSimilar}
+                  disabled={matchLoading}
+                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap"
+                >
+                  {matchLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Network className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                  )}
+                  <span>Match similar guides &amp; reports</span>
+                </button>
+              )}
             </div>
 
             {matchUnavailable && (

@@ -19,6 +19,7 @@ import {
   toggleModuleComplete,
 } from '../lib/data/learningRepo';
 import { SessionUser } from '../lib/data/types';
+import { useAiEnabled } from '../lib/ai/health';
 import { CheckerPrefill } from './CheckerPage';
 
 interface LearnPageProps {
@@ -57,6 +58,7 @@ export function LearnPage({
   );
 
   // AI-generated practice question state inside module reader
+  const aiEnabled = useAiEnabled();
   const [aiQuestionLoading, setAiQuestionLoading] = useState(false);
   const [aiQuestion, setAiQuestion] = useState<QuizQuestion | null>(null);
   const [aiSelectedOption, setAiSelectedOption] = useState<number | null>(null);
@@ -240,19 +242,25 @@ export function LearnPage({
               <span>Take Module Quiz</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleGeneratePracticeQuestion(activeModule)}
-              disabled={aiQuestionLoading}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap"
-            >
-              {aiQuestionLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Sparkles className="w-4 h-4 text-blue-700" aria-hidden="true" />
-              )}
-              <span>Generate a new practice question</span>
-            </button>
+            {aiEnabled ? (
+              <button
+                type="button"
+                onClick={() => handleGeneratePracticeQuestion(activeModule)}
+                disabled={aiQuestionLoading}
+                className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap"
+              >
+                {aiQuestionLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                )}
+                <span>Generate a new practice question</span>
+              </button>
+            ) : (
+              <span className="text-xs text-slate-500">
+                AI helpers are off; all checks and quizzes use built-in content.
+              </span>
+            )}
           </div>
 
           {aiUnavailable && (

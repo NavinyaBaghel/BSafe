@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, Globe, Loader2, Sparkles, BrainCircuit } from 'lucide-react';
+import { useAiEnabled } from '../lib/ai/health';
 import { AnalysisResult } from '../lib/rules/types';
 
 interface AiInsightsPanelProps {
@@ -18,6 +19,7 @@ interface ThreatSearchState {
 }
 
 export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
+  const aiEnabled = useAiEnabled();
   const [explainLoading, setExplainLoading] = useState(false);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [explainUnavailable, setExplainUnavailable] = useState(false);
@@ -117,6 +119,14 @@ export function AiInsightsPanel({ analysis }: AiInsightsPanelProps) {
     } finally {
       setSearchLoading(false);
     }
+  }
+
+  if (!aiEnabled) {
+    return (
+      <p className="text-xs text-slate-500">
+        AI helpers are off; all checks use the built-in rules.
+      </p>
+    );
   }
 
   return (
