@@ -1,15 +1,22 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  FileText,
   FileWarning,
   History,
   Info,
   Loader2,
   Network,
   SearchCheck,
+  Upload,
 } from 'lucide-react';
 import { analyzeContent } from '../lib/rules/scorer';
+import {
+  isSupportedCheckerFile,
+  MAX_CHECKER_FILE_BYTES,
+  parseUploadedCheckerText,
+} from '../lib/rules/fileParser';
 import { AnalysisResult, CheckInputType } from '../lib/rules/types';
 import {
   getRecentChecksForUser,
@@ -107,6 +114,7 @@ export function CheckerPage({
   const [matchLoading, setMatchLoading] = useState(false);
   const [semanticMatches, setSemanticMatches] = useState<SemanticMatchItem[] | null>(null);
   const [matchUnavailable, setMatchUnavailable] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
 
   function executeAnalysis(type: CheckInputType, text: string, sender?: string) {
     const trimmed = text.trim();
@@ -142,6 +150,39 @@ export function CheckerPage({
     }
     onClearPrefill();
   }, [prefill]);
+
+  async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!isSupportedCheckerFile(file.name, file.type)) {
+      setError('Unsupported file type. Upload a .txt, .eml, .html, .csv, .log, .md, or .json file.');
+      return;
+    }
+    if (file.size > MAX_CHECKER_FILE_BYTES) {
+      setError('File exceeds the 512 KB limit for local browser inspection.');
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const res = parseUploadedCheckerText(file.name, text);
+      if (res.error || !res.parsed) {
+        setError(res.error ?? 'Could not read file contents.');
+        return;
+      }
+      setError(null);
+      setInputType(res.parsed.inputType);
+      setContent(res.parsed.content);
+      setSenderAddress(res.parsed.senderAddress ?? '');
+      setUploadedFileName(file.name);
+      executeAnalysis(res.parsed.inputType, res.parsed.content, res.parsed.senderAddress);
+      onToast('success', `Loaded and analyzed "${file.name}" locally.`);
+    } catch {
+      setError('Could not read the selected file.');
+    }
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -366,19 +407,40 @@ export function CheckerPage({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setContent('');
-                  setSenderAddress('');
-                  setCurrentAnalysis(null);
-                  setCurrentSavedCheck(null);
-                  setError(null);
-                }}
-                className="text-xs font-medium text-slate-600 hover:text-slate-900"
-              >
-                Clear input
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+                  <span>Upload file (.eml, .txt, .html)</span>
+                  <input
+                    type="file"
+                    accept=".txt,.eml,.html,.htm,.csv,.log,.md,.json,text/plain,message/rfc822,text/html"
+                    onChange={handleFileUpload}
+                    className="sr-only"
+                  />
+                </label>
+
+                {uploadedFileName && (
+                  <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-1 text-xs font-mono text-blue-900">
+                    <FileText className="w-3 h-3" aria-hidden="true" />
+                    <span>{uploadedFileName}</span>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContent('');
+                    setSenderAddress('');
+                    setUploadedFileName(null);
+                    setCurrentAnalysis(null);
+                    setCurrentSavedCheck(null);
+                    setError(null);
+                  }}
+                  className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                >
+                  Clear input
+                </button>
+              </div>
               <button
                 type="submit"
                 className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"

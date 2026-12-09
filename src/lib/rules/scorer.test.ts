@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeContent, extractUrlsWithOffsets, mapScoreToLevel } from './scorer';
+import { isSupportedCheckerFile, parseUploadedCheckerText } from './fileParser';
 
 test('maps risk scores to Low / Medium / High deterministically', () => {
   assert.equal(mapScoreToLevel(0), 'Low');
@@ -245,4 +246,24 @@ test('table-driven Phase 3 accuracy probes and false-positive guards', () => {
       );
     }
   }
+});
+
+test('fileParser extracts .eml sender/body, single URL, and rejects unsupported/empty files', () => {
+  assert.equal(isSupportedCheckerFile('phish.eml', 'message/rfc822'), true);
+  assert.equal(isSupportedCheckerFile('notes.txt', 'text/plain'), true);
+  assert.equal(isSupportedCheckerFile('malware.exe', 'application/octet-stream'), false);
+
+  const eml = parseUploadedCheckerText(
+    'alert.eml',
+    'From: SBI Security <sbi.alerts@gmail.com>\nSubject: Urgent KYC\n\nUpdate KYC at http://sbi-kyc.xyz/login'
+  );
+  assert.equal(eml.parsed?.inputType, 'email');
+  assert.equal(eml.parsed?.senderAddress, 'sbi.alerts@gmail.com');
+  assert.ok(eml.parsed?.content.includes('Urgent KYC'));
+
+  const urlFile = parseUploadedCheckerText('link.txt', 'https://paypa1.com/verify');
+  assert.equal(urlFile.parsed?.inputType, 'url');
+
+  const empty = parseUploadedCheckerText('empty.txt', '   ');
+  assert.ok(empty.error);
 });
