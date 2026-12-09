@@ -53,6 +53,11 @@ const SEED_MODULES: ModuleCompletion[] = [
     moduleId: 'mod-phishing-links',
     completedAt: '2026-12-05T14:20:00.000Z',
   },
+  {
+    userId: 'demo-user',
+    moduleId: 'mod-upi-scams',
+    completedAt: '2026-12-06T11:10:00.000Z',
+  },
 ];
 
 const SEED_QUIZZES: QuizAttempt[] = [
@@ -66,6 +71,16 @@ const SEED_QUIZZES: QuizAttempt[] = [
     passed: true,
     createdAt: '2026-12-05T14:32:00.000Z',
   },
+  {
+    id: 'qa-seed-2',
+    userId: 'demo-user',
+    moduleId: 'mod-upi-scams',
+    score: 5,
+    total: 5,
+    percent: 100,
+    passed: true,
+    createdAt: '2026-12-06T11:25:00.000Z',
+  },
 ];
 
 const SEED_BADGES: EarnedBadge[] = [
@@ -73,6 +88,11 @@ const SEED_BADGES: EarnedBadge[] = [
     userId: 'demo-user',
     badgeKey: 'first-quiz',
     earnedAt: '2026-12-05T14:32:00.000Z',
+  },
+  {
+    userId: 'demo-user',
+    badgeKey: 'quiz-ace',
+    earnedAt: '2026-12-06T11:25:00.000Z',
   },
 ];
 
