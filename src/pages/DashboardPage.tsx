@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
-import { ArrowRight, BookOpen, SearchCheck, ShieldAlert } from 'lucide-react';
+import { ArrowRight, BookOpen, FileWarning, SearchCheck, ShieldAlert, X } from 'lucide-react';
 import { SessionUser } from '../lib/data/types';
+import { readStorage, writeStorage } from '../lib/data/storage';
 import { getReportsForActor, getReportSummaryCounts } from '../lib/data/reportsRepo';
 import { getOverallProgressSummary } from '../lib/data/learningRepo';
 import { getModuleById } from '../lib/data/categoryMap';
@@ -26,6 +27,9 @@ export function DashboardPage({
   const [quickInput, setQuickInput] = useState('');
   const [quickType, setQuickType] = useState<CheckInputType>('message');
   const [quickError, setQuickError] = useState<string | null>(null);
+  const [guidanceDismissed, setGuidanceDismissed] = useState<boolean>(() =>
+    readStorage<boolean>('bsafe_guidance_dismissed_v1', false)
+  );
 
   const reports = getReportsForActor(user);
 
@@ -164,6 +168,69 @@ export function DashboardPage({
           Verify suspicious links or messages instantly, monitor your fraud reports, and continue building digital safety habits.
         </p>
       </section>
+
+      {!guidanceDismissed && (
+        <section
+          aria-label="How BSafe works"
+          className="rounded-lg border border-blue-200 bg-blue-50/70 p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-blue-950">How BSafe works</h3>
+            <button
+              type="button"
+              aria-label="Dismiss how BSafe works guide"
+              onClick={() => {
+                writeStorage('bsafe_guidance_dismissed_v1', true);
+                setGuidanceDismissed(true);
+              }}
+              className="rounded p-1 text-blue-800 hover:bg-blue-100 transition-colors"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => onNavigate('checker')}
+              className="text-left rounded-md border border-blue-200 bg-white p-3 hover:border-blue-400 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                <SearchCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                <span>1. Check</span>
+              </div>
+              <p className="mt-1 text-slate-600">
+                Paste a link, SMS, or email for instant rule-based risk signals.
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('report-new')}
+              className="text-left rounded-md border border-blue-200 bg-white p-3 hover:border-blue-400 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                <FileWarning className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                <span>2. Report</span>
+              </div>
+              <p className="mt-1 text-slate-600">
+                Log scams or request human review of flagged content.
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('learn')}
+              className="text-left rounded-md border border-blue-200 bg-white p-3 hover:border-blue-400 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                <BookOpen className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                <span>3. Learn</span>
+              </div>
+              <p className="mt-1 text-slate-600">
+                Practice Spot-the-Scam examples and take module quizzes.
+              </p>
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Primary Focal Anchor: Quick Check Box */}
       <section className="rounded-lg border border-slate-200 bg-white p-6">
